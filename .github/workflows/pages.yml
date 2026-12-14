@@ -33,8 +33,8 @@ jobs:
             .site-footer .footer-col:last-child { grid-column: 3; justify-self: end; }
           }
           CSS
-          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=footer15/g' public/site/js/app.js
-          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=footer15/g' {} +
+          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=rail16/g' public/site/js/app.js
+          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=rail16/g' {} +
       - name: Show two journal stories in a single frame
         run: |
           python - <<'PY'
@@ -66,6 +66,82 @@ jobs:
           .shot h2 {position:absolute;inset:auto 0 0;padding:9% 3% 2%;background:linear-gradient(transparent,#000a);color:white;font:900 clamp(60px,8vw,130px)/1 var(--font-display);letter-spacing:-.025em;text-transform:uppercase}
           @media(max-width:600px){.reel-bar{font-size:11px;gap:12px}.shot h2{padding:60px 16px 14px;font-size:13vw}.reel .shot{height:80vw}}
           CSS
+      - name: Render rail volume
+        run: |
+          cat > public/site/js/volume.js <<'JS'
+          // Render the visible half of elliptical garment sections using the cutout as texture.
+          const fitted = new WeakSet();
+          const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+          async function fitGarment(g) {
+            const h=g.closest('.hanger'), hat=h.classList.contains('hanger--hat');
+            const front=g.querySelector('.garment-front'), back=g.querySelector('.garment-back') || front;
+            if (!front || fitted.has(g)) return;
+            fitted.add(g);
+            front.loading=back.loading='eager';
+            await Promise.all([front.decode(),back.decode()]);
+            if (!g.isConnected) return;
+            const w=hat?360:540, height=Math.round(w*front.naturalHeight/front.naturalWidth);
+            const c=document.createElement('canvas'); c.width=w;c.height=height;
+            c.setAttribute('aria-hidden','true');
+            c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(3px 7px 5px #27190824)';
+            const ctx=c.getContext('2d',{willReadFrequently:true});
+            function texture(img){
+              ctx.clearRect(0,0,w,height);ctx.drawImage(img,0,0,w,height);
+              const data=ctx.getImageData(0,0,w,height).data;
+              const rows=[];
+              for(let y=0;y<height;y++){
+                let a=0,b=w-1,i=y*w;
+                while(a<b&&data[4*(i+a)+3]<100)a++;
+                while(b>a&&data[4*(i+b)+3]<100)b--;
+                rows.push([(a+b)/2,(b-a)/2]);
+              }
+              return {data,rows};
+            }
+            const f=texture(front), b=back===front?f:texture(back), frame=ctx.createImageData(w,height), pixels=frame.data;
+            function draw(angle){
+              const rad=angle*Math.PI/180, ca=Math.cos(rad),sa=Math.sin(rad),turn=Math.abs(sa),scale=1-.1*turn;
+              if(turn<.012){c.hidden=true;front.style.opacity=ca>0?'1':'0';back.style.opacity=ca<0?'1':'0';if(back===front)front.style.opacity='1';return;}
+              c.hidden=false;front.style.opacity=back.style.opacity='0';pixels.fill(0);
+              for(let y=0;y<height*scale;y++){
+                const row=Math.min(height-1,Math.floor(y/scale)), t=row/height;
+                const [fc,fr]=f.rows[row], [bc,br]=b.rows[row];
+                const r=fr*(1+ca)*.5+br*(1-ca)*.5;if(r<1)continue;
+                const thick=hat?.31+.07*Math.sin(t*3.14):Math.min(.46,(.068+.047*Math.exp(-((t-.18)**2)/.012)+.011*Math.cos(t*23))*w/r);
+                const sx=ca,sz=sa*thick,k=Math.hypot(sx,sz),radius=r*k*scale;
+                const center=w/2+((ca>0?fc:w-1-bc)-w/2)*ca*scale;
+                const left=Math.max(0,Math.ceil(center-radius)),right=Math.min(w-1,Math.floor(center+radius));
+                for(let x=left;x<=right;x++){
+                  const u=(x-center)/radius,v=Math.sqrt(Math.max(0,1-u*u));
+                  const X=(sx*u-sz*v)/k,Z=(sz*u+sx*v)/k;
+                  const side=Z>=0?f:b, rr=Z>=0?fr:br, mid=Z>=0?fc:bc;
+                  const tx=Math.round(mid+(Z>=0?X:-X)*Math.max(0,rr-1.5*turn));
+                  const j=4*(row*w+tx),i=4*(y*w+x);
+                  const light=1-turn*(.09+.29*(1-v)+.1*u+.06*Math.cos(21*t+4*u));
+                  pixels[i]=side.data[j]*light;pixels[i+1]=side.data[j+1]*light;pixels[i+2]=side.data[j+2]*light;pixels[i+3]=side.data[j+3]*Math.min(1,radius-Math.abs(x-center)+.5);
+                }
+              }
+              ctx.putImageData(frame,0,0);
+            }
+            function target(){return h.classList.contains('is-active')?(h.classList.contains('is-flipped')?180:0)+(parseFloat(h.style.getPropertyValue('--tilt'))||0):h.classList.contains('is-before')?74:-74;}
+            let angle=target(),last=0,id=0;
+            function tick(now){
+              id=0;if(!g.isConnected)return;
+              const dest=target(),delta=((dest-angle+540)%360+360)%360-180;
+              const dt=Math.min(48,now-last||16);last=now;
+              if(reducedMotion.matches||Math.abs(delta)<.3)angle=dest;
+              else {angle+=delta*(1-Math.exp(-dt/105));id=requestAnimationFrame(tick);}
+              draw(angle);
+            }
+            g.style.cssText+=';transition:none;transform:none;transform-style:flat';
+            for(const img of [front,back])img.style.cssText='transform:none;filter:none;transition:none';
+            g.append(c);draw(angle);
+            new MutationObserver(()=>{if(!id&&angle!==target()){last=performance.now();id=requestAnimationFrame(tick);}}).observe(h,{attributes:true,attributeFilter:['class','style']});
+          }
+          function fitRail(){document.querySelectorAll('.rail-track .garment').forEach(g=>fitGarment(g).catch(()=>{}));}
+          new MutationObserver(fitRail).observe(document.getElementById('view-root'),{childList:true,subtree:true});fitRail();
+          JS
+          node --check public/site/js/volume.js
+          echo "import('./volume.js?v=1');" >> public/site/js/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
