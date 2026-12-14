@@ -26,9 +26,46 @@ jobs:
       - name: Remove footer slogan and balance navigation
         run: |
           sed -i '/<p class="footer-statement">/d' public/site/js/components/footer.js
-          sed -i '/^\.footer-grid {$/,/^}$/s/1.4fr 1fr 1fr/1fr 1fr/' public/site/css/chrome.css
-          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=footer14/g' public/site/js/app.js
-          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=footer14/g' {} +
+          cat >> public/site/css/chrome.css <<'CSS'
+          @media (min-width: 861px) {
+            .site-footer .footer-grid { grid-template-columns: 1fr auto 1fr; }
+            .site-footer .footer-col:first-child { grid-column: 2; justify-items: center; }
+            .site-footer .footer-col:last-child { grid-column: 3; justify-self: end; }
+          }
+          CSS
+          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=footer15/g' public/site/js/app.js
+          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=footer15/g' {} +
+      - name: Show two journal stories in a single frame
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('public/site/js/pages/home.js')
+          src = p.read_text()
+          start = src.index('<section class="night-editorial"')
+          end = src.index('</section>', start) + len('</section>')
+          feature = '''<section class="night-editorial reel" aria-label="Журнал">
+          <input type="radio" name="reel" id="still" checked><input type="radio" name="reel" id="film">
+          <div class="reel-bar"><label for="still">01 / Фото</label><label for="film">02 / Фильм</label><a href="/journal/">Весь журнал</a></div>
+          <a class="shot photo" href="/journal/subjects/"><img src="/mrak8/media/journal/2026/12/group-alt.w1280.webp" alt="" loading="lazy"><h2>Свои</h2></a>
+          <a class="shot movie" href="/journal/park-night/"><img src="/mrak8/media/journal/2026/12/film-park.jpg" alt="" loading="lazy"><h2>До рассвета</h2></a>
+          </section>'''
+          p.write_text(src[:start] + feature + src[end:])
+          PY
+          sed -i 's/home.js?v=no-dots-04/home.js?v=reel15/' public/site/js/app.js
+          cat >> public/site/css/home.css <<'CSS'
+          .reel {position:relative}
+          .reel input {position:absolute;opacity:0;width:1px;height:1px}
+          .reel-bar {display:flex;align-items:center;gap:24px;font:600 13px/1.2 var(--font-mono,monospace);text-transform:uppercase;letter-spacing:.04em}
+          .reel-bar label,.reel-bar a {cursor:pointer;padding:15px 0;border-bottom:3px solid transparent}
+          .reel-bar a {margin-left:auto}
+          #still:checked~div label:first-child,#film:checked~div label:last-of-type {border-color:#b22418;color:#ac2116}
+          #still:focus-visible~div label:first-child,#film:focus-visible~div label:last-of-type {outline:2px solid}
+          .reel .shot {display:none;position:relative;overflow:hidden;height:clamp(320px,34vw,540px);background:#151312;color:white}
+          #still:checked~.photo,#film:checked~.movie {display:block}
+          .shot img {width:100%;height:100%;object-fit:cover;object-position:50% 34%}
+          .shot h2 {position:absolute;inset:auto 0 0;padding:9% 3% 2%;background:linear-gradient(transparent,#000a);color:white;font:900 clamp(60px,8vw,130px)/1 var(--font-display);letter-spacing:-.025em;text-transform:uppercase}
+          @media(max-width:600px){.reel-bar{font-size:11px;gap:12px}.shot h2{padding:60px 16px 14px;font-size:13vw}.reel .shot{height:80vw}}
+          CSS
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -36,4 +73,3 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
-
