@@ -33,8 +33,8 @@ jobs:
             .site-footer .footer-col:last-child { grid-column: 3; justify-self: end; }
           }
           CSS
-          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=rail16/g' public/site/js/app.js
-          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=rail16/g' {} +
+          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=rail17/g' public/site/js/app.js
+          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=rail17/g' {} +
       - name: Show two journal stories in a single frame
         run: |
           python - <<'PY'
@@ -104,20 +104,31 @@ jobs:
               c.hidden=false;front.style.opacity=back.style.opacity='0';pixels.fill(0);
               for(let y=0;y<height*scale;y++){
                 const row=Math.min(height-1,Math.floor(y/scale)), t=row/height;
-                const [fc,fr]=f.rows[row], [bc,br]=b.rows[row];
+                // The last rows contain only a corner of the curved waistband.
+                // Project the whole band at grazing angles, never the isolated tip.
+                const profile=hat?0:Math.min(1,turn*turn*1.14);
+                const band=Math.min(1,Math.max(0,(t-.82)/.1))*profile;
+                const sample=Math.round(row*(1-band)+Math.min(row,Math.floor(.916*height))*band);
+                const [fc,fr]=f.rows[sample], [bc,br]=b.rows[sample];
                 const r=fr*(1+ca)*.5+br*(1-ca)*.5;if(r<1)continue;
                 const thick=hat?.31+.07*Math.sin(t*3.14):Math.min(.46,(.068+.047*Math.exp(-((t-.18)**2)/.012)+.011*Math.cos(t*23))*w/r);
                 const sx=ca,sz=sa*thick,k=Math.hypot(sx,sz),radius=r*k*scale;
-                const center=w/2+((ca>0?fc:w-1-bc)-w/2)*ca*scale;
-                const left=Math.max(0,Math.ceil(center-radius)),right=Math.min(w-1,Math.floor(center+radius));
+                const axis=w/2+((ca>0?fc:w-1-bc)-w/2)*ca*scale;
+                // Concave sleeve opening on the trailing edge of the arm.
+                const d=(t-.553)/.081;
+                const notch=profile*Math.pow(Math.max(0,1-d*d),1.25)*radius*.32;
+                const span=radius-notch/2, center=axis+Math.sign(sa)*notch/2;
+                const left=Math.max(0,Math.ceil(center-span)),right=Math.min(w-1,Math.floor(center+span));
                 for(let x=left;x<=right;x++){
-                  const u=(x-center)/radius,v=Math.sqrt(Math.max(0,1-u*u));
+                  const u=(x-center)/span,v=Math.sqrt(Math.max(0,1-u*u));
                   const X=(sx*u-sz*v)/k,Z=(sz*u+sx*v)/k;
                   const side=Z>=0?f:b, rr=Z>=0?fr:br, mid=Z>=0?fc:bc;
                   const tx=Math.round(mid+(Z>=0?X:-X)*Math.max(0,rr-1.5*turn));
-                  const j=4*(row*w+tx),i=4*(y*w+x);
+                  const hem=1-profile*(.058+.016*u*u);
+                  if(t>=hem)continue;
+                  const j=4*(sample*w+tx),i=4*(y*w+x);
                   const light=1-turn*(.09+.29*(1-v)+.1*u+.06*Math.cos(21*t+4*u));
-                  pixels[i]=side.data[j]*light;pixels[i+1]=side.data[j+1]*light;pixels[i+2]=side.data[j+2]*light;pixels[i+3]=side.data[j+3]*Math.min(1,radius-Math.abs(x-center)+.5);
+                  pixels[i]=side.data[j]*light;pixels[i+1]=side.data[j+1]*light;pixels[i+2]=side.data[j+2]*light;pixels[i+3]=side.data[j+3]*Math.min(1,span-Math.abs(x-center)+.5,(hem-t)*height);
                 }
               }
               ctx.putImageData(frame,0,0);
@@ -141,7 +152,7 @@ jobs:
           new MutationObserver(fitRail).observe(document.getElementById('view-root'),{childList:true,subtree:true});fitRail();
           JS
           node --check public/site/js/volume.js
-          echo "import('./volume.js?v=1');" >> public/site/js/app.js
+          echo "import('./volume.js?v=2');" >> public/site/js/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
