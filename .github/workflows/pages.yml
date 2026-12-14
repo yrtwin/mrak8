@@ -33,8 +33,8 @@ jobs:
             .site-footer .footer-col:last-child { grid-column: 3; justify-self: end; }
           }
           CSS
-          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=rail17/g' public/site/js/app.js
-          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=rail17/g' {} +
+          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=rail18/g' public/site/js/app.js
+          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css|home\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=rail18/g' {} +
       - name: Show two journal stories in a single frame
         run: |
           python - <<'PY'
@@ -114,10 +114,7 @@ jobs:
                 const thick=hat?.31+.07*Math.sin(t*3.14):Math.min(.46,(.068+.047*Math.exp(-((t-.18)**2)/.012)+.011*Math.cos(t*23))*w/r);
                 const sx=ca,sz=sa*thick,k=Math.hypot(sx,sz),radius=r*k*scale;
                 const axis=w/2+((ca>0?fc:w-1-bc)-w/2)*ca*scale;
-                // Concave sleeve opening on the trailing edge of the arm.
-                const d=(t-.553)/.081;
-                const notch=profile*Math.pow(Math.max(0,1-d*d),1.25)*radius*.32;
-                const span=radius-notch/2, center=axis+Math.sign(sa)*notch/2;
+                const span=radius, center=axis;
                 const left=Math.max(0,Math.ceil(center-span)),right=Math.min(w-1,Math.floor(center+span));
                 for(let x=left;x<=right;x++){
                   const u=(x-center)/span,v=Math.sqrt(Math.max(0,1-u*u));
@@ -132,6 +129,27 @@ jobs:
                 }
               }
               ctx.putImageData(frame,0,0);
+              if(hat||turn<.35)return;
+              // The bound opening sits inside the sleeve, over the inner face of the fleece.
+              const sideView=(turn-.35)/.65, lift=sideView*sideView*(3-2*sideView);
+              const H=height*scale, cx=w/2-ca*w*.39*scale, cy=H*.556;
+              ctx.save();ctx.globalCompositeOperation='source-atop';
+              ctx.translate(cx,cy);ctx.rotate(.052*Math.sign(sa)*ca*3);
+              ctx.scale(H*.039*turn,H*.077);
+              function oval(rx,ry){ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);}
+              function fillOval(rx,ry,color){oval(rx,ry);ctx.fillStyle=color;ctx.fill();}
+              function ramp(stops,vertical=false){const grad=vertical?ctx.createLinearGradient(0,-.8,0,.8):ctx.createLinearGradient(-1,0,1,0);stops.forEach((s,i)=>grad.addColorStop(i/(stops.length-1),s));return grad;}
+              ctx.globalAlpha=lift*.24;fillOval(1.11,1.055,'#594333');
+              ctx.globalAlpha=lift;fillOval(1.02,1.01,ramp(['#958979','#e2daca','#a79c8c','#eee7d9','#948978']));
+              fillOval(.93,.96,ramp(['#b2a796','#eee8da','#c7bdaa','#d9d1c1','#a39887']));
+              ctx.lineWidth=.023;ctx.strokeStyle='rgba(75,63,45,.29)';
+              for(let i=0;i<94;i++){
+                const a=i*Math.PI*2/94,x=Math.cos(a),y=Math.sin(a);
+                ctx.beginPath();ctx.moveTo(.49*x,.69*y);ctx.lineTo(.92*x,.95*y);ctx.stroke();
+              }
+              fillOval(.54,.735,ramp(['#655745','#887966','#ada188','#d2c7af','#9d8c72'],true));
+              ctx.globalAlpha=lift*.38;fillOval(.46,.685,ramp(['#716352','#d2c6af','#a79980']));
+              ctx.restore();
             }
             function target(){return h.classList.contains('is-active')?(h.classList.contains('is-flipped')?180:0)+(parseFloat(h.style.getPropertyValue('--tilt'))||0):h.classList.contains('is-before')?74:-74;}
             let angle=target(),last=0,id=0;
@@ -152,7 +170,7 @@ jobs:
           new MutationObserver(fitRail).observe(document.getElementById('view-root'),{childList:true,subtree:true});fitRail();
           JS
           node --check public/site/js/volume.js
-          echo "import('./volume.js?v=2');" >> public/site/js/app.js
+          echo "import('./volume.js?v=3');" >> public/site/js/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
