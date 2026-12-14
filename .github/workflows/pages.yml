@@ -23,6 +23,12 @@ jobs:
           mkdir -p public
           python -m zipfile -e site.zip public
           touch public/.nojekyll
+      - name: Remove footer slogan and balance navigation
+        run: |
+          sed -i '/<p class="footer-statement">/d' public/site/js/components/footer.js
+          sed -i '/^\.footer-grid {$/,/^}$/s/1.4fr 1fr 1fr/1fr 1fr/' public/site/css/chrome.css
+          sed -i -E 's/footer\.js(\?v=[a-zA-Z0-9_-]+)?/footer.js?v=footer14/g' public/site/js/app.js
+          find public -name '*.html' -exec sed -i -E 's/(app\.js|chrome\.css)(\?v=[a-zA-Z0-9_-]+)?/\1?v=footer14/g' {} +
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -30,3 +36,4 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
