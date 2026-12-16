@@ -17,14 +17,27 @@ body{overflow:hidden;background:#090909;color:#f5f3ed}
 @media(max-width:980px){#brand{top:72px;bottom:auto}#help{bottom:90px;font-size:10px}#dock button{padding:12px 9px;font-size:11px}#bar{gap:12px}#bar img{width:48px}}
 @media(pointer:coarse){#pad{display:block}#help{display:none}}
 body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,#0007 100%)}
+#browse{position:fixed;z-index:4;bottom:clamp(72px,12vh,110px);left:50%;transform:translateX(-50%);background:#101010ef;border:1px solid #ffffff50;width:min(482px,96vw);padding:5px;align-items:stretch}
+#browse:not([hidden]){display:flex}
+#browse button{color:#f5f2eb;padding:8px;min-width:42px;font:22px monospace}
+#browse button:hover:enabled{background:#ffffff17}
+#browse button:disabled{opacity:.23;cursor:default}
+#browse #piece{flex:1;text-align:left;padding-left:13px;border-inline:1px solid #ffffff32}
+#piece small{display:block;color:#c5c2bb;font:11px monospace;white-space:pre;margin-bottom:4px}
+#piece b{display:block;font:bold clamp(11px,2.8vw,15px) Arial,sans-serif;letter-spacing:-.03em}
+#browse #turnPiece{font:12px monospace;border-right:1px solid #ffffff32}
+.browsing #pad,.browsing #help{display:none}
+.browsing #world{cursor:ew-resize}
+@media(max-height:650px){#browse{bottom:59px}#dock{bottom:5px}#browse button{padding:5px}.browsing #brand{display:none}}
+@media(max-width:480px){#browse #piece{padding-left:6px}#browse #turnPiece{font-size:10px;padding:4px}#browse{bottom:87px}}
 </style>
 <script type="importmap">{"imports":{"three":"./walk/three.module.min.js"}}</script></head>
 <body><canvas id="world"></canvas>
 <div id="bar"><a href="./" title="Обычная витрина"><img src="logo.webp" alt="MRAK8"></a><button onclick="shop()">Каталог</button><button id="audio" onclick="sound()">Звук</button><button id="bag" onclick="cart()">Корзина [0]</button></div>
 <div id="brand">STORAGE <em>08</em></div><div id="dock"><button class="on">Вход</button><button>Телевизоры</button><button>Рейл</button><button>Архив</button></div>
-<div id="help">WASD · ХОДЬБА<br>ТЯНИ МЫШЬЮ · ОБЗОР</div><div id="pad"><i></i></div>
+<div id="browse" hidden><button aria-label="Предыдущая вещь">←</button><button id="piece" aria-live="polite"><small></small><b></b></button><button id="turnPiece"></button><button aria-label="Следующая вещь">→</button></div><div id="help">WASD · ХОДЬБА<br>ТЯНИ МЫШЬЮ · ОБЗОР</div><div id="pad"><i></i></div>
 <div id="msg">STORAGE 08 / ЗАГРУЗКА 3D</div>
 <dialog id="panel"><button class="close" onclick="home()" aria-label="Закрыть">×</button><article id="content"></article></dialog>
 <script src="turn.js?v=5"></script><script src="walk/ui.js"></script>
 <script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><a href="./">Открыть обычную витрину ↗</a>'}window.addEventListener('unhandledrejection',fail)</script>
-<script type="module">import('./walk/world.js?v=8').catch(e=>{console.error(e);fail()})</script></body></html>
+<script type="module">import('./walk/world.js?v=9').catch(e=>{console.error(e);fail()})</script></body></html>

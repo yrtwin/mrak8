@@ -1,3 +1,4 @@
+import {makeRail} from './rail.js'
 import {finish} from './patina.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
@@ -94,6 +95,7 @@ photos.forEach((tex,i)=>{
  const o=plane(map,.645,.79,2.88+i%2*.73,1.91-Math.floor(i/2)*.88,-1.34,()=>gallery(i))
  o.rotation.z=[.07,-.04,-.055,.065][i];o.material.color.setScalar(.68);o.userData.photo=true
 })
+const rail=makeRail(scene,camera,go)
 await Promise.all([3,4,0,1,2].map(async(i,j)=>{
  const x=[-1.62,-1.03,0,1.03,1.62][j],w=i?.52:1.39
  const textures=await Promise.all([false,true].map(b=>loader.loadAsync(src(i,b))))
@@ -125,7 +127,7 @@ await Promise.all([3,4,0,1,2].map(async(i,j)=>{
    p.setX(k,(u*radius+(side?-1:1)*(edges[0][r][0]-.5))*w);p.setZ(k,z)
    uv.setXY(k,center+u*Math.max(.001,half-.003),1-v)
   }
-  o.geometry.computeVertexNormals()
+  o.geometry.computeVertexNormals();rail.attach(o,j,side)
  }
 }))
 
@@ -156,20 +158,24 @@ let yaw=0,pitch=0,trip,drag,stick=[0,0],hover
 const keys=new Set(),clock=new T.Clock(),ray=new T.Raycaster()
 camera.position.set(...spots[0].slice(0,3));pitch=spots[0][4]
 function go(i){
+ rail.mode(i===2)
  const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.75,1.95,1.85][i];buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
- trip={from:camera.position.clone(),to:new T.Vector3(...s),yaw:yaw%(2*Math.PI),pitch,t:0}
- trip.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));trip.end=s[4]
+ trip={from:camera.position.clone(),to:i===2?rail.target():new T.Vector3(...s),yaw:yaw%(2*Math.PI),pitch,t:0}
+ trip.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));trip.end=i===2?0:s[4]
 }
 buttons.forEach((b,i)=>b.onclick=()=>go(i))
-function manual(){trip=null;buttons.forEach(b=>b.classList.remove('on'))}
+function manual(){if(rail.enabled)rail.mode(false);trip=null;buttons.forEach(b=>b.classList.remove('on'))}
 function pick(e){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
  return ray.intersectObjects(hits,false)[0]?.object
 }
-el.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];el.setPointerCapture(e.pointerId)}
+el.addEventListener('wheel',rail.wheel,{passive:false})
+el.onpointerdown=e=>{if(!e.isPrimary)return;drag=[e.clientX,e.clientY,yaw,pitch];drag.slot=pick(e)?.userData.slot;drag.rail=rail.enabled||drag.slot!==undefined;el.setPointerCapture(e.pointerId)}
 el.onpointermove=e=>{
+ if(!e.isPrimary)return
  if(drag){
  let dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+ if(drag.rail){rail.dragBy(Math.abs(dx)>Math.abs(dy)?dx:0);if(Math.hypot(dx,dy)>7)drag[4]=true;return}
  if(Math.hypot(dx,dy)>5||drag[4]){manual();drag[4]=true;yaw=drag[2]+dx*.004;pitch=T.MathUtils.clamp(drag[3]+dy*.004,-1.15,1.15)}
  }else{
  const o=pick(e);el.style.cursor=o?'pointer':'grab'
@@ -178,11 +184,25 @@ el.onpointermove=e=>{
  hover=o
  }
 }
-el.onpointerup=e=>{if(drag&&!drag[4])pick(e)?.userData.action();drag=null}
-el.onpointercancel=()=>drag=null
-window.onkeydown=e=>{if(!panel.open){keys.add(e.code);if(e.code==='KeyR')go(0)}}
+el.onpointerup=e=>{
+ if(!e.isPrimary||!drag)return
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+ rail.dragBy(0)
+ if(drag.rail&&Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)){
+  if(!rail.enabled){rail.select(drag.slot);go(2)}
+  rail.step(-Math.sign(dx))
+ }else if(!drag[4])pick(e)?.userData.action()
+ drag=null
+}
+el.onpointercancel=()=>{rail.dragBy(0);drag=null}
+window.onkeydown=e=>{if(!panel.open){
+ if(rail.enabled&&e.code==='Escape'){go(0);return}
+ if(rail.enabled&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault();if(!e.repeat)rail.step(e.code==='ArrowRight'?1:-1);return
+ }
+ keys.add(e.code);if(e.code==='KeyR')go(0)}}
 window.onkeyup=e=>keys.delete(e.code)
-window.onblur=()=>{keys.clear();drag=null;reset()}
+window.onblur=()=>{keys.clear();rail.dragBy(0);drag=null;reset()}
 const pad=document.querySelector('#pad')
 function move(e){
  const b=pad.getBoundingClientRect(),x=e.clientX-b.left-46,y=e.clientY-b.top-46,d=Math.max(30,Math.hypot(x,y))
@@ -197,6 +217,7 @@ function tick(){
  if(!panel.open){
  const x=key('KeyD')-key('KeyA')+stick[0],z=key('KeyS')-key('KeyW')+stick[1]+key('ArrowDown')-key('ArrowUp'),r=key('ArrowLeft')-key('ArrowRight')
  if(x||z||r){
+ if(rail.enabled)pitch=camera.rotation.x
  manual();yaw+=r*dt*1.7
  const k=dt*2.35/Math.max(1,Math.hypot(x,z)),p=camera.position
  const oldZ=p.z,oldX=p.x
@@ -205,7 +226,8 @@ function tick(){
  if(p.x< -2.35)p.z=Math.max(p.z,.2)
  if(p.x< -2.5&&p.z>3.1&&p.z<4.9){if(oldX>=-2.5)p.x=oldX;else p.z=oldZ}
  }else if(trip){
- trip.t=Math.min(1,trip.t+dt/1.12)
+ if(rail.enabled)trip.to.copy(rail.target())
+ trip.t=moving?Math.min(1,trip.t+dt/1.12):1
  const u=trip.t**2*(3-2*trip.t)
  camera.position.lerpVectors(trip.from,trip.to,u);yaw=trip.yaw*(1-u);pitch=trip.pitch*(1-u)+trip.end*u
  if(trip.t===1)trip=null
@@ -213,6 +235,7 @@ function tick(){
  }
  if(moving){dust.position.y=.095*Math.sin(clock.elapsedTime*.28);dust.position.x=.12*Math.sin(clock.elapsedTime*.19)}
  camera.rotation.set(pitch,yaw,0,'YXZ')
+ if(rail.tick(dt,trip))renderer.shadowMap.needsUpdate=true
  renderer.render(scene,camera)
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;tick();document.querySelector('#msg').hidden=true;renderer.setAnimationLoop(tick)
