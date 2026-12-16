@@ -1,0 +1,8 @@
+/unpack/
+/*-site.zip
+/legal-17.zip
+/orders-17.zip
+/ready.zip
+.env
+.env.*
+!.env.example
