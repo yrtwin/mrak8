@@ -1,0 +1,19 @@
+#deck{margin:auto;inset:0;width:min(544px,96vw);max-height:95dvh;padding:16px;background:#121212;color:#eeeae2;border:1px solid #555;font:12px monospace;overflow:auto}
+#deck::backdrop{background:#000b;backdrop-filter:blur(5px)}
+#deck .mix,#tracks button{display:flex;align-items:center;gap:10px}
+#deck strong{font:bold 30px Arial;letter-spacing:-2px;margin-right:auto}
+#deck strong span,#deck button[aria-pressed=true],#status{color:#ff5947}
+#deck button{font:inherit;color:inherit;min-height:40px;padding:4px 8px}
+#deck button:hover{background:#ffffff15}
+#deck #exitFM,#deck #repeatFM{font-size:23px}
+#monitor{margin:10px 0;background:black}
+#monitor>*{display:block;width:100%;height:min(38vh,calc(54vw - 20px),288px);object-fit:contain}
+#deck [hidden]{display:none}
+#deck input{flex:1;min-width:0;width:0;accent-color:#ff503b;cursor:pointer;height:26px}
+#deck #playFM{background:#eeeae2;color:#111;min-width:48px;font:bold 16px Arial}
+#deck output{min-width:4ch}
+#tracks{margin-top:14px}
+#tracks button{width:100%;text-align:left;border-top:1px solid #ffffff30;padding:12px 8px}
+#tracks b{font:bold 18px Arial;letter-spacing:-.6px;margin-right:auto}
+#deck #tracks [aria-current=true]{background:#e53e28;color:white}
+@media(max-width:450px){#deck{padding:10px}#deck .mix{gap:4px}#deck button{padding:3px 5px}#tracks b{font-size:15px}#deck strong{font-size:23px}}

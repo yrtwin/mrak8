@@ -1,3 +1,4 @@
+const deck=document.getElementById('deck')
 import {makeRail} from './rail.js'
 import {finish} from './patina.js'
 import * as T from 'three'
@@ -77,9 +78,9 @@ const shadow=paint(256,256,c=>{
 for(const [x,z,w,d] of [[3,-1,2.1,1.9],[-3.23,-1,3,2],[3.25,-1.45,3.5,2],[-1.94,-1.12,.8,1.9],[1.94,-1.12,.8,1.9],[0,-1.1,5,1.3]]){
  const o=plane(shadow,w,d,x,.006,z);o.rotation.x=-Math.PI/2;o.material.depthWrite=false
 }
-const video=document.createElement('video');video.muted=true;video.loop=true;video.playsInline=true;video.src='film.mp4';video.play().catch(()=>{})
+const video=document.querySelector('#deck video')
 const film=new T.VideoTexture(video);film.colorSpace=T.SRGBColorSpace
-const crt=plane(film,.718,.532,-3.29,1.75,-.55,()=>movie(0))
+const crt=plane(film,.718,.532,-3.29,1.75,-.55,sound)
 crt.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))*(.84+.16*sin(vMapUv.y*430.)));')}
 function crop(){
  const ratio=video.videoWidth/video.videoHeight/(.718/.532)
@@ -87,8 +88,19 @@ function crop(){
  film.repeat.set(Math.min(1,1/ratio),Math.min(1,ratio));film.offset.set((1-film.repeat.x)/2,(1-film.repeat.y)/2)
 }
 video.addEventListener('loadedmetadata',crop);crop()
-const fm=paint(512,384,c=>{c.fillStyle='#101114';c.fillRect(0,0,512,384);c.font='bold 54px monospace';c.fillStyle='#f0eee3';c.fillText('FM 08',174,181);for(let i=0;i<76;i++)c.fillRect(66+i*5,251,3,-Math.random()*22)})
-plane(fm,.718,.532,-3.29,1.01,-.55,sound)
+const fm=new T.CanvasTexture(deck.querySelector('canvas'))
+fm.colorSpace=T.SRGBColorSpace
+const lower=plane(fm,.718,.532,-3.29,1.01,-.55,sound)
+function syncDisplay(){
+ fm.needsUpdate=true
+ const audioOnly=video.hidden
+ crt.material.map=audioOnly?fm:film
+ lower.material.map=audioOnly?filmStill:fm
+}
+const filmStill=paint(512,384,c=>{
+ c.fillStyle='#111';c.fillRect(0,0,512,384);c.font='bold 92px monospace';c.fillStyle='#eee';c.fillText('FM 08',115,224)
+})
+syncDisplay();deck.addEventListener("meter",syncDisplay)
 const photos=await Promise.all(photosList.map(x=>loader.loadAsync(x)))
 photos.forEach((tex,i)=>{
  const map=paint(512,628,c=>{c.fillStyle='#dedbd4';c.fillRect(0,0,512,628);const im=tex.image,k=Math.max(480/im.width,580/im.height);c.filter='grayscale(100%)';c.save();c.beginPath();c.rect(16,16,480,580);c.clip();c.drawImage(im,256-im.width*k/2,306-im.height*k/2,im.width*k,im.height*k);c.restore()})
@@ -195,7 +207,7 @@ el.onpointerup=e=>{
  drag=null
 }
 el.onpointercancel=()=>{rail.dragBy(0);drag=null}
-window.onkeydown=e=>{if(!panel.open){
+window.onkeydown=e=>{if(!(panel.open||deck.open)){
  if(rail.enabled&&e.code==='Escape'){go(0);return}
  if(rail.enabled&&['ArrowLeft','ArrowRight'].includes(e.code)){
   e.preventDefault();if(!e.repeat)rail.step(e.code==='ArrowRight'?1:-1);return
@@ -214,7 +226,7 @@ pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))move(e)}
 pad.onlostpointercapture=reset
 function tick(){
  const dt=Math.min(.06,clock.getDelta()),key=k=>Number(keys.has(k))
- if(!panel.open){
+ if(!(panel.open||deck.open)){
  const x=key('KeyD')-key('KeyA')+stick[0],z=key('KeyS')-key('KeyW')+stick[1]+key('ArrowDown')-key('ArrowUp'),r=key('ArrowLeft')-key('ArrowRight')
  if(x||z||r){
  if(rail.enabled)pitch=camera.rotation.x
