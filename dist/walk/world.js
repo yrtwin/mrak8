@@ -1,3 +1,4 @@
+import {installDJ} from './dj.js'
 const deck=document.getElementById('deck')
 import {makeRail} from './rail.js'
 import {finish} from './patina.js'
@@ -63,7 +64,7 @@ lamp(3.92,.78,-.31,1.25)
 
 sign('ARCHIVE',1.19,.175,3.23,2.44,-1.36)
 sign('MRAK8',4.1,1.3,-4.75,1.75,2,Math.PI/2)
-sign('STORAGE 08',4,.94,0,1.85,7.38,Math.PI)
+sign('STORAGE 08',3.8,.74,0,2.56,7.38,Math.PI)
 sign('08',2.4,1.8,4.75,1.9,2.9,-Math.PI/2)
 const glow=paint(512,128,c=>{
  c.scale(4,1);let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff9');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,128,128)
@@ -78,9 +79,14 @@ const shadow=paint(256,256,c=>{
 for(const [x,z,w,d] of [[3,-1,2.1,1.9],[-3.23,-1,3,2],[3.25,-1.45,3.5,2],[-1.94,-1.12,.8,1.9],[1.94,-1.12,.8,1.9],[0,-1.1,5,1.3]]){
  const o=plane(shadow,w,d,x,.006,z);o.rotation.x=-Math.PI/2;o.material.depthWrite=false
 }
-const video=document.querySelector('#deck video')
+function tape(name){
+ const v=document.createElement('video')
+ v.playsInline=true;v.muted=true;v.loop=true;v.src=name+'.mp4';v.play().catch(()=>{})
+ return v
+}
+const video=tape('film')
 const film=new T.VideoTexture(video);film.colorSpace=T.SRGBColorSpace
-const crt=plane(film,.718,.532,-3.29,1.75,-.55,sound)
+const crt=plane(film,.718,.532,-3.29,1.75,-.55,()=>movie(0))
 crt.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))*(.84+.16*sin(vMapUv.y*430.)));')}
 function crop(){
  const ratio=video.videoWidth/video.videoHeight/(.718/.532)
@@ -88,19 +94,10 @@ function crop(){
  film.repeat.set(Math.min(1,1/ratio),Math.min(1,ratio));film.offset.set((1-film.repeat.x)/2,(1-film.repeat.y)/2)
 }
 video.addEventListener('loadedmetadata',crop);crop()
-const fm=new T.CanvasTexture(deck.querySelector('canvas'))
-fm.colorSpace=T.SRGBColorSpace
-const lower=plane(fm,.718,.532,-3.29,1.01,-.55,sound)
-function syncDisplay(){
- fm.needsUpdate=true
- const audioOnly=video.hidden
- crt.material.map=audioOnly?fm:film
- lower.material.map=audioOnly?filmStill:fm
-}
-const filmStill=paint(512,384,c=>{
- c.fillStyle='#111';c.fillRect(0,0,512,384);c.font='bold 92px monospace';c.fillStyle='#eee';c.fillText('FM 08',115,224)
-})
-syncDisplay();deck.addEventListener("meter",syncDisplay)
+const second=new T.VideoTexture(tape('meet'));second.colorSpace=T.SRGBColorSpace
+const lower=plane(second,.718,.532,-3.29,1.01,-.55,()=>movie(1))
+lower.material.onBeforeCompile=crt.material.onBeforeCompile
+const animateDJ=installDJ(scene,hits,paint,lamp,deck,sound)
 const photos=await Promise.all(photosList.map(x=>loader.loadAsync(x)))
 photos.forEach((tex,i)=>{
  const map=paint(512,628,c=>{c.fillStyle='#dedbd4';c.fillRect(0,0,512,628);const im=tex.image,k=Math.max(480/im.width,580/im.height);c.filter='grayscale(100%)';c.save();c.beginPath();c.rect(16,16,480,580);c.clip();c.drawImage(im,256-im.width*k/2,306-im.height*k/2,im.width*k,im.height*k);c.restore()})
@@ -164,16 +161,16 @@ dustGeo.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const dust=new T.Points(dustGeo,new T.PointsMaterial({size:.006,color:0xfff9ec,transparent:true,opacity:.22,depthWrite:false}))
 scene.add(dust)
 const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
-const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.43,1.04,0,-.04],[0,1.52,1.33,0,-.05],[3.23,1.55,1.22,0,0]]
+const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.43,1.04,0,-.04],[0,1.52,1.33,0,-.05],[3.23,1.55,1.22,0,0],[0,1.73,4,Math.PI,-.018]]
 const buttons=[...document.querySelectorAll('#dock button')]
 let yaw=0,pitch=0,trip,drag,stick=[0,0],hover
 const keys=new Set(),clock=new T.Clock(),ray=new T.Raycaster()
 camera.position.set(...spots[0].slice(0,3));pitch=spots[0][4]
 function go(i){
  rail.mode(i===2)
- const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.75,1.95,1.85][i];buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+ const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.75,1.95,1.85,4][i];if(i===4)s[2]=6.85-Math.max(3.06,1.91/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
  trip={from:camera.position.clone(),to:i===2?rail.target():new T.Vector3(...s),yaw:yaw%(2*Math.PI),pitch,t:0}
- trip.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));trip.end=i===2?0:s[4]
+ trip.heading=s[3];trip.yaw=Math.atan2(Math.sin(yaw-s[3]),Math.cos(yaw-s[3]));trip.end=i===2?0:s[4]
 }
 buttons.forEach((b,i)=>b.onclick=()=>go(i))
 function manual(){if(rail.enabled)rail.mode(false);trip=null;buttons.forEach(b=>b.classList.remove('on'))}
@@ -235,19 +232,21 @@ function tick(){
  const oldZ=p.z,oldX=p.x
  p.x=T.MathUtils.clamp(p.x+k*(x*Math.cos(yaw)+z*Math.sin(yaw)),-4.26,4.26)
  p.z=T.MathUtils.clamp(p.z+k*(z*Math.cos(yaw)-x*Math.sin(yaw)),.08,6.85)
+ if(Math.abs(p.x)<2.78)p.z=Math.min(6.26,p.z)
  if(p.x< -2.35)p.z=Math.max(p.z,.2)
  if(p.x< -2.5&&p.z>3.1&&p.z<4.9){if(oldX>=-2.5)p.x=oldX;else p.z=oldZ}
  }else if(trip){
  if(rail.enabled)trip.to.copy(rail.target())
  trip.t=moving?Math.min(1,trip.t+dt/1.12):1
  const u=trip.t**2*(3-2*trip.t)
- camera.position.lerpVectors(trip.from,trip.to,u);yaw=trip.yaw*(1-u);pitch=trip.pitch*(1-u)+trip.end*u
+ camera.position.lerpVectors(trip.from,trip.to,u);yaw=trip.heading+trip.yaw*(1-u);pitch=trip.pitch*(1-u)+trip.end*u
  if(trip.t===1)trip=null
  }
  }
  if(moving){dust.position.y=.095*Math.sin(clock.elapsedTime*.28);dust.position.x=.12*Math.sin(clock.elapsedTime*.19)}
  camera.rotation.set(pitch,yaw,0,'YXZ')
  if(rail.tick(dt,trip))renderer.shadowMap.needsUpdate=true
+ animateDJ(dt,moving)
  renderer.render(scene,camera)
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;tick();document.querySelector('#msg').hidden=true;renderer.setAnimationLoop(tick)

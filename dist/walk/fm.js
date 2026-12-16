@@ -62,7 +62,7 @@ const sound=(()=>{
    const h=v.paused?0:bins[j]*.44
    c.fillStyle=j<42?'#ebe6dc':'#f44332';c.fillRect(40+j*10,307,7,-5-h)
   }
-  d.dispatchEvent(new Event('meter'))
+  d.dispatchEvent(new CustomEvent('meter',{detail:v.paused?0:bins[3]/255}))
  }
  $('exitFM').onclick=()=>d.close()
  $('level').oninput=volume
@@ -75,6 +75,6 @@ const sound=(()=>{
  v.ontimeupdate=progress
  v.onplaying=v.onpause=v.onerror=v.onloadedmetadata=update
  setInterval(()=>{if(!document.hidden&&fft&&!v.paused)draw()},80)
- volume();select(0,false)
- return ()=>{if(!started)play();d.showModal();update()}
+ volume();v.preload='metadata';v.src='walk/'+songs[0][1];update()
+ return ()=>{if(!started&&v.paused)play();d.showModal();update()}
 })()

@@ -15,3 +15,11 @@ function gallery(n){
  show('<img class="media print" src="'+photosList[n]+'" alt="Съёмка MRAK8"><div class="tools"><button aria-label="Предыдущее фото" onclick="gallery('+(n-1)+')">←</button> Архив / 0'+(n+1)+' из 04 <button aria-label="Следующее фото" onclick="gallery('+(n+1)+')">→</button></div>')
  let x;let el=content.querySelector('img');el.draggable=false;el.onpointerdown=e=>{x=e.clientX;el.setPointerCapture(e.pointerId)};el.onpointerup=e=>{if(Math.abs(e.clientX-x)>25)gallery(n+Math.sign(x-e.clientX))}
 }
+
+function movie(n){
+ const music=document.querySelector('#deck video')
+ const resume=!music.paused
+ music.pause()
+ show('<video class="media" controls autoplay playsinline src="'+(n?'meet':'film')+'.mp4"></video><div class="tools">'+(n?'Встреча':'До рассвета')+'</div>')
+ panel.addEventListener('close',()=>{if(resume)music.play().catch(()=>{})},{once:true})
+}
