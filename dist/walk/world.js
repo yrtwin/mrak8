@@ -108,6 +108,23 @@ photos.forEach((tex,i)=>{
 const rail=makeRail(scene,camera,go)
 await Promise.all([3,4,0,1,2].map(async(i,j)=>{
  const x=[-1.62,-1.03,0,1.03,1.62][j],w=i?.52:1.39
+ if(i===1||i===2){
+  const [model,front,back]=await Promise.all([
+   new GLTFLoader().loadAsync('walk/'+items[i]+'.glb'),
+   loader.loadAsync(src(i)),loader.loadAsync(src(i,true))
+  ])
+  model.scene.traverse(part=>{
+   if(!part.isMesh)return
+   const mat=part.material,tex=mat.name.endsWith('_back')?back:front
+   tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
+   mat.map=tex;mat.color.setScalar(.84);mat.roughness=.96
+   const o=new T.Mesh(part.geometry,mat)
+   o.position.set(x,2.01,-1.12)
+   o.castShadow=true
+   scene.add(o);hits.push(o);rail.attach(o,j,0)
+  })
+  return
+ }
  const textures=await Promise.all([false,true].map(b=>loader.loadAsync(src(i,b))))
  const W=80,H=100,h=w*textures[0].image.height/textures[0].image.width
  const edges=textures.map(t=>{

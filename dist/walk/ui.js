@@ -1,4 +1,4 @@
-const items=['cutout','leopard','camo','light','black'],names=['Зип-худи «Не дизайнер»','Графитовый леопард','Песочный камуфляж','Светлая шапка','Чёрная шапка'],price=i=>i?'1 990 ₽':'Продажи закрыты',src=(i,b=false)=>items[i]+'-'+(b?'back':'front')+'.webp'
+const items=['cutout','leopard','camo','light','black'],names=['Зип-худи «Не дизайнер»','Графитовый леопард','Песочный камуфляж','Светлая шапка','Чёрная шапка'],price=i=>i?'1 990 ₽':'Продажи закрыты',src=(i,b=false)=>(i===1||i===2?'walk/':'')+items[i]+'-'+(b?'back':'front')+'.webp'
 let active=0,back=false,order=[],start=null,dragged=false,ac,detailBack=false
 function home(){panel.close();content.replaceChildren()}
 panel.onclose=()=>{if(!panel.open)content.replaceChildren()}
