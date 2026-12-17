@@ -73,13 +73,23 @@ def build(name,offset):
    verts.append((x,y,z))
   return len(verts)-N
  prev=None
- for t,inset,lift in [(j*j/5184,0,0) for j in range(1,73)]+[(1,.002,-.002),(1,.006,-.002),(.994,.009,.001),(.95,.01,.004),(.88,.01,.005)]:
+ # Roll the hem and continue up the inside to a separate crown.
+ # No polygon spans the opening at the bottom.
+ lining=mats[1].copy()
+ lining.name=name+'_lining_back'
+ mats.append(lining)
+ outer=[(j*j/5184,0,0) for j in range(1,73)]
+ lip=[(1,.001,-.002),(1,.004,-.003),(1,.007,-.002),(1,.008,0)]
+ inner=[(j/32,.008*min(1,j/6),-.006*(1-j/32)) for j in range(31,0,-1)]
+ for row,(t,inset,lift) in enumerate(outer+lip+inner):
   cur=ring(t,inset,lift)
   for k in range(N):
    l=(k+1)%N
    side=int(N//4<=k<3*N//4)
    def uv(r,n):
     u=sin(2*pi*n/N)
+    if row>=len(outer):
+     return profiles[1][1](.18+.80*r,.93*u)
     return profiles[side][1](max(.009,r),(-1 if side else 1)*u)
    if prev is None:
     faces.append((0,cur+k,cur+l))
@@ -87,8 +97,15 @@ def build(name,offset):
    else:
     faces.append((prev+k,cur+k,cur+l,prev+l))
     coords.append([uv(pt,k),uv(t,k),uv(t,l),uv(pt,l)])
-   indices.append(side)
+   indices.append(2 if row>=len(outer) else side)
   prev=cur;pt=t
+ apex=len(verts)
+ verts.append((0,0,-.006))
+ for k in range(N):
+  l=(k+1)%N
+  faces.append((prev+k,apex,prev+l))
+  coords.append([uv(pt,k),uv(0,0),uv(pt,l)])
+  indices.append(2)
  me=bpy.data.meshes.new(name);me.from_pydata(verts,[],faces);me.update()
  for m in mats:me.materials.append(m)
  layer=me.uv_layers.new()
@@ -96,7 +113,8 @@ def build(name,offset):
   f.material_index=side;f.use_smooth=True
   for i,uv in zip(f.loop_indices,uvs):layer.data[i].uv=uv
  bm=bmesh.new();bm.from_mesh(me)
- assert sum(e.is_boundary for e in bm.edges)==N and all(e.is_boundary or e.is_manifold for e in bm.edges)
+ assert all(e.is_manifold and e.is_contiguous for e in bm.edges)
+ assert bm.calc_volume(signed=True)>0
  bm.free()
  obj=bpy.data.objects.new(name,me);sc.collection.objects.link(obj)
  bpy.ops.object.select_all(action='DESELECT');obj.select_set(True);bpy.context.view_layer.objects.active=obj

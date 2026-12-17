@@ -1,3 +1,4 @@
+import {addHatPart} from '../walk/beanie.js?v=1'
 import {board} from './board.js'
 import {installDJ} from './dj.js'
 const deck=document.getElementById('deck')
@@ -110,7 +111,7 @@ await Promise.all([3,4,0,1,2].map(async(i,j)=>{
  const x=[-1.62,-1.03,0,1.03,1.62][j],w=i?.52:1.39
  if(i===1||i===2){
   const [model,front,back]=await Promise.all([
-   new GLTFLoader().loadAsync('walk/'+items[i]+'.glb'),
+   new GLTFLoader().loadAsync('walk/'+items[i]+'.glb?v=2'),
    loader.loadAsync(src(i)),loader.loadAsync(src(i,true))
   ])
   model.scene.traverse(part=>{
@@ -119,6 +120,7 @@ await Promise.all([3,4,0,1,2].map(async(i,j)=>{
    tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
    mat.map=tex;mat.color.setScalar(.84);mat.roughness=.96
    const o=new T.Mesh(part.geometry,mat)
+   addHatPart(i,o)
    o.position.set(x,2.01,-1.12)
    o.castShadow=true
    scene.add(o);hits.push(o);rail.attach(o,j,0)
