@@ -1,3 +1,4 @@
+import {board} from './board.js'
 import {installDJ} from './dj.js'
 const deck=document.getElementById('deck')
 import {makeRail} from './rail.js'
@@ -65,7 +66,7 @@ lamp(3.92,.78,-.31,1.25)
 sign('ARCHIVE',1.19,.175,3.23,2.44,-1.36)
 sign('MRAK8',4.1,1.3,-4.75,1.75,2,Math.PI/2)
 sign('STORAGE 08',3.8,.74,0,2.56,7.38,Math.PI)
-sign('08',2.4,1.8,4.75,1.9,2.9,-Math.PI/2)
+sign('08',2.4,1.8,4.75,1.9,4.05,-Math.PI/2)
 const glow=paint(512,128,c=>{
  c.scale(4,1);let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff9');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,128,128)
 })
@@ -161,14 +162,26 @@ dustGeo.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const dust=new T.Points(dustGeo,new T.PointsMaterial({size:.006,color:0xfff9ec,transparent:true,opacity:.22,depthWrite:false}))
 scene.add(dust)
 const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
-const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.43,1.04,0,-.04],[0,1.52,1.33,0,-.05],[3.23,1.55,1.22,0,0],[0,1.73,4,Math.PI,-.018]]
+const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.43,1.04,0,-.04],[0,1.52,1.33,0,-.05],[3.23,1.55,1.22,0,0],[0,1.73,4,Math.PI,-.018],[1.68,1.64,2.01,-Math.PI/2,0]]
 const buttons=[...document.querySelectorAll('#dock button')]
 let yaw=0,pitch=0,trip,drag,stick=[0,0],hover
 const keys=new Set(),clock=new T.Clock(),ray=new T.Raycaster()
 camera.position.set(...spots[0].slice(0,3));pitch=spots[0][4]
+const highlight=board(scene,paint,plane,(z,y,open)=>{
+ const back=camera.position.clone(),heading=yaw,angle=pitch
+ manual();highlight(null);keys.clear()
+ function fly(to,target,end,done){
+  trip={from:camera.position.clone(),to,heading:target,yaw:Math.atan2(Math.sin(yaw-target),Math.cos(yaw-target)),pitch,end,t:0,done}
+ }
+ const distance=Math.max(.94,.97/camera.aspect)/Math.tan(camera.fov*Math.PI/360)
+ fly(new T.Vector3(Math.max(-1,4.54-distance),y,z),-Math.PI/2,0,()=>{
+  open().addEventListener('close',()=>fly(back,heading,angle),{once:true})
+ })
+})
+el.addEventListener('pointerleave',()=>highlight(null))
 function go(i){
  rail.mode(i===2)
- const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.75,1.95,1.85,4][i];if(i===4)s[2]=6.85-Math.max(3.06,1.91/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+ const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.75,1.95,1.85,4,2.01][i];if(i===5)s[0]=4.54-Math.max(2.96,1.22/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));if(i===4)s[2]=6.85-Math.max(3.06,1.91/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
  trip={from:camera.position.clone(),to:i===2?rail.target():new T.Vector3(...s),yaw:yaw%(2*Math.PI),pitch,t:0}
  trip.heading=s[3];trip.yaw=Math.atan2(Math.sin(yaw-s[3]),Math.cos(yaw-s[3]));trip.end=i===2?0:s[4]
 }
@@ -176,7 +189,9 @@ buttons.forEach((b,i)=>b.onclick=()=>go(i))
 function manual(){if(rail.enabled)rail.mode(false);trip=null;buttons.forEach(b=>b.classList.remove('on'))}
 function pick(e){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
- return ray.intersectObjects(hits,false)[0]?.object
+ const hit=ray.intersectObjects(hits,false)[0]
+ hit?.object.userData.point?.(hit.uv)
+ return hit?.object
 }
 el.addEventListener('wheel',rail.wheel,{passive:false})
 el.onpointerdown=e=>{if(!e.isPrimary)return;drag=[e.clientX,e.clientY,yaw,pitch];drag.slot=pick(e)?.userData.slot;drag.rail=rail.enabled||drag.slot!==undefined;el.setPointerCapture(e.pointerId)}
@@ -187,7 +202,7 @@ el.onpointermove=e=>{
  if(drag.rail){rail.dragBy(Math.abs(dx)>Math.abs(dy)?dx:0);if(Math.hypot(dx,dy)>7)drag[4]=true;return}
  if(Math.hypot(dx,dy)>5||drag[4]){manual();drag[4]=true;yaw=drag[2]+dx*.004;pitch=T.MathUtils.clamp(drag[3]+dy*.004,-1.15,1.15)}
  }else{
- const o=pick(e);el.style.cursor=o?'pointer':'grab'
+ const o=pick(e);highlight(o);el.style.cursor=o?'pointer':'grab'
  if(hover?.userData.photo)hover.material.color.setScalar(.68)
  if(o?.userData.photo)o.material.color.setScalar(.93)
  hover=o
@@ -204,7 +219,7 @@ el.onpointerup=e=>{
  drag=null
 }
 el.onpointercancel=()=>{rail.dragBy(0);drag=null}
-window.onkeydown=e=>{if(!(panel.open||deck.open)){
+window.onkeydown=e=>{if(!(panel.open||deck.open||document.querySelector("#law08[open]"))){
  if(rail.enabled&&e.code==='Escape'){go(0);return}
  if(rail.enabled&&['ArrowLeft','ArrowRight'].includes(e.code)){
   e.preventDefault();if(!e.repeat)rail.step(e.code==='ArrowRight'?1:-1);return
@@ -222,8 +237,9 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);move(e)}
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))move(e)}
 pad.onlostpointercapture=reset
 function tick(){
+ if(document.querySelector('#law08[open]'))return
  const dt=Math.min(.06,clock.getDelta()),key=k=>Number(keys.has(k))
- if(!(panel.open||deck.open)){
+ if(!(panel.open||deck.open||document.querySelector("#law08[open]"))){
  const x=key('KeyD')-key('KeyA')+stick[0],z=key('KeyS')-key('KeyW')+stick[1]+key('ArrowDown')-key('ArrowUp'),r=key('ArrowLeft')-key('ArrowRight')
  if(x||z||r){
  if(rail.enabled)pitch=camera.rotation.x
@@ -240,7 +256,7 @@ function tick(){
  trip.t=moving?Math.min(1,trip.t+dt/1.12):1
  const u=trip.t**2*(3-2*trip.t)
  camera.position.lerpVectors(trip.from,trip.to,u);yaw=trip.heading+trip.yaw*(1-u);pitch=trip.pitch*(1-u)+trip.end*u
- if(trip.t===1)trip=null
+ if(trip.t===1){const done=trip.done;trip=null;done?.()}
  }
  }
  if(moving){dust.position.y=.095*Math.sin(clock.elapsedTime*.28);dust.position.x=.12*Math.sin(clock.elapsedTime*.19)}
@@ -250,3 +266,5 @@ function tick(){
  renderer.render(scene,camera)
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;tick();document.querySelector('#msg').hidden=true;renderer.setAnimationLoop(tick)
+
+
