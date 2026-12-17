@@ -2,7 +2,7 @@ import {Reflector} from './Reflector.js'
 import * as T from 'three'
 let seed=807
 const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-export function finish(scene,room,paint,renderer){
+export function finish(scene,room,paint,renderer,baked=false){
  const maps={}
  function surface(name){
   if(maps[name])return maps[name]
@@ -46,6 +46,7 @@ export function finish(scene,room,paint,renderer){
  room.traverse(o=>{
   if(!o.isMesh)return
   const m=o.material,id=m.name
+  if(baked&&(id==="floor"||id==="cement"))return
   if(!['cement','case','iron','chrome','stripe','floor'].includes(id))return
   const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,uv=[],colors=[]
   const scale=id==='cement'?.25:id==='floor'?.31:.62
@@ -64,6 +65,7 @@ export function finish(scene,room,paint,renderer){
   m.color.multiplyScalar(({cement:1.15,iron:2.1,chrome:2.35,case:1.5,floor:1.18,stripe:1.68})[id])
   if(id==='stripe'){m.alphaMap=m.map;m.alphaTest=.24}
  })
+ if(baked)return
  if(!renderer.extensions.has('EXT_color_buffer_float'))return
  const base=Reflector.ReflectorShader
  const shader={...base,vertexShader:'varying vec2 tile;\n'+base.vertexShader.replace('vUv =','tile=position.xy;vUv ='),

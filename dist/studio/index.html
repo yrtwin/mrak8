@@ -33,6 +33,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 @media(max-width:450px){#dock button{padding:12px 6px;font-size:10px}}
 @media(max-width:380px){#dock button{padding-inline:4px;letter-spacing:0}}#angles{position:fixed;z-index:5;top:11%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#131314ed;padding:4px;border:1px solid #ffffff50}
 #angles button{font:12px monospace;padding:10px 16px}
+@media(min-width:800px){body:not(.mixing) #angles{left:3%;transform:none;top:max(86px,11%)}}
 #angles .on{background:#eeeae2;color:#111}
 body.mixing #help,body.mixing #pad{display:none}
 @media(max-width:700px){body.mixing #brand{display:none}}
@@ -60,7 +61,7 @@ body.mixing #help,body.mixing #pad{display:none}
 <section id="tracks"></section></dialog>
 <script src="../site/js/dispatch.js"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=15"></script>
 <script src="studio/fm.js?v=2"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><a href="./">Открыть обычную витрину ↗</a>'}window.addEventListener('unhandledrejection',fail)</script>
-<script type="module">import('./studio/world.js?v=5').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
+<script type="module">import('./studio/world.js?v=6').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
 
 
 

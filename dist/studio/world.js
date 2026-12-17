@@ -4,25 +4,30 @@ import {board} from '../walk/board.js'
 import {installDJ} from './dj.js?v=2'
 const deck=document.getElementById('deck')
 import {makeRail} from '../walk/rail.js'
-import {finish} from '../walk/patina.js'
+import {finish} from '../walk/patina.js?v=night'
+import {night,prepareNight} from './night.js?v=5'
 import * as T from 'three'
 import {GLTFLoader} from '../walk/GLTFLoader.js'
 const el=document.querySelector('#world'),renderer=new T.WebGLRenderer({canvas:el,antialias:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.04,40)
 camera.rotation.order='YXZ'
 scene.background=new T.Color(0x101011)
-scene.fog=new T.FogExp2(0x19191c,.045)
+scene.fog=new T.FogExp2(0x161923,.053)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
 function resize(){
- renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+ renderer.setPixelRatio(Math.min(innerWidth<740?1.3:1.6,devicePixelRatio))
  renderer.setSize(innerWidth,innerHeight,false)
  camera.aspect=innerWidth/innerHeight
  camera.fov=camera.aspect<1?72:54
  camera.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize)
-const room=(await new GLTFLoader().loadAsync('walk/room.glb?v=8')).scene
+const loader=new T.TextureLoader()
+const [baseRoom,baked]=await Promise.all([
+ new GLTFLoader().loadAsync('walk/room.glb?v=8'),prepareNight(loader)
+])
+const room=baseRoom.scene
 scene.add(room)
 function paint(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h
@@ -34,15 +39,19 @@ room.traverse(o=>{
  o.receiveShadow=true;o.castShadow=!['light','floor','cement'].includes(m.name)
  if(m.name==='light')o.material=new T.MeshBasicMaterial({color:0xffffff})
 })
-finish(scene,room,paint,renderer)
-scene.add(new T.HemisphereLight(0xe9efff,0x948679,.63))
+finish(scene,room,paint,renderer,true)
+night(scene,room,paint,baked)
+scene.add(new T.HemisphereLight(0xd3e0fa,0x867869,.44))
 function lamp(x,y,z,p,color=0xfff6e8){
  let l=new T.PointLight(color,p,8,2);l.position.set(x,y,z);scene.add(l);return l
 }
-lamp(0,3.04,-1,8);lamp(-3.3,1.45,.38,2.1,0xe1ecff);lamp(3,2.5,-.35,4);lamp(0,3,3.55,2,0xdbe5ff)
-const sun=new T.SpotLight(0xfffaf0,50,10,1.02,.68)
+lamp(0,3.04,-1,7.6,0xe4efff)
+const spill=lamp(-3.3,1.45,.24,1.93,0xc0dbff)
+lamp(3,2.5,-.35,3.8,0xffebcc)
+lamp(0,3,3.55,1.6,0xdbe5ff)
+const sun=new T.SpotLight(0xfff7eb,46,10,1.02,.68)
 sun.position.set(-.6,3.85,1.45);sun.target.position.set(0,1,-1.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0003;sun.shadow.normalBias=.012;scene.add(sun,sun.target)
-const hits=[],loader=new T.TextureLoader()
+const hits=[]
 function plane(texture,w,h,x,y,z,action,lit=false){
  const mat=lit?new T.MeshStandardMaterial({map:texture,alphaTest:.45,side:T.DoubleSide,roughness:.88}):new T.MeshBasicMaterial({map:texture,transparent:true})
  const o=new T.Mesh(new T.PlaneGeometry(w,h,40,16),mat)
@@ -60,9 +69,9 @@ function sign(label,w,h,x,y,z,rot=0){
 sign('08',2.45,1.65,-3.64,2.73,-3.29)
 sign('08',.37,.18,2.98,.14,-.57)
 
-lamp(-3.85,2.67,-2.16,2.6)
+lamp(-2.39,2.18,-2.12,2.85,0xc5deff)
 lamp(.24,2.82,-2.36,2.1)
-lamp(3.92,.78,-.31,1.25)
+lamp(2.39,2.18,-2.12,2.85,0xc5deff)
 
 sign('ARCHIVE',1.19,.175,3.23,2.44,-1.36)
 sign('MRAK8',4.1,1.3,-4.75,1.75,2,Math.PI/2)
@@ -168,7 +177,7 @@ const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.19,2.11,0,-.035],[0,1.52,1.33,0,-.05]
 const buttons=[...document.querySelectorAll('#dock button')]
 let yaw=0,pitch=0,trip,drag,stick=[0,0],hover
 const keys=new Set(),clock=new T.Clock(),ray=new T.Raycaster()
-camera.position.set(...spots[0].slice(0,3));pitch=spots[0][4]
+camera.position.set(0,spots[0][1],camera.aspect<.8?5.6:spots[0][2]);pitch=spots[0][4]
 const highlight=board(scene,paint,plane,(z,y,open)=>{
  const back=camera.position.clone(),heading=yaw,angle=pitch
  manual();highlight(null);keys.clear()
@@ -293,6 +302,7 @@ function tick(){
  camera.rotation.set(pitch,yaw,0,'YXZ')
  if(rail.tick(dt,trip))renderer.shadowMap.needsUpdate=true
  updateTV()
+ if(moving)spill.intensity=1.87+.12*Math.sin(clock.elapsedTime*7)+.09*Math.sin(clock.elapsedTime*11.7)
  animateDJ(dt,moving)
  renderer.render(scene,camera)
 }
