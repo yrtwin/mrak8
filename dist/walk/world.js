@@ -186,6 +186,11 @@ function go(i){
  trip.heading=s[3];trip.yaw=Math.atan2(Math.sin(yaw-s[3]),Math.cos(yaw-s[3]));trip.end=i===2?0:s[4]
 }
 buttons.forEach((b,i)=>b.onclick=()=>go(i))
+document.getElementById('roomHome').addEventListener('click',e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return
+ e.preventDefault()
+ go(0)
+})
 function manual(){if(rail.enabled)rail.mode(false);trip=null;buttons.forEach(b=>b.classList.remove('on'))}
 function pick(e){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)

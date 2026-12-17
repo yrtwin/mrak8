@@ -34,7 +34,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 @media(max-width:380px){#dock button{padding-inline:4px;letter-spacing:0}}</style>
 <script type="importmap">{"imports":{"three":"./walk/three.module.min.js"}}</script><link rel="stylesheet" href="walk/fm.css"></head>
 <body><canvas id="world"></canvas>
-<div id="bar"><a href="./" title="Обычная витрина"><img src="logo.webp" alt="MRAK8"></a><button onclick="shop()">Каталог</button><button data-law>Юр. отдел</button><button id="audio" onclick="sound()">FM 08</button><button id="bag" onclick="cart()">Корзина [0]</button></div>
+<div id="bar"><a id="roomHome" href="walk/" title="Ко входу в 3D-комнату"><img src="logo.webp" alt="MRAK8"></a><button onclick="shop()">Каталог</button><button data-law>Юр. отдел</button><button id="audio" onclick="sound()">FM 08</button><button id="bag" onclick="cart()">Корзина [0]</button></div>
 <div id="brand">STORAGE <em>08</em></div><div id="dock"><button class="on">Вход</button><button>Телевизоры</button><button>Рейл</button><button>Архив</button><button>DJ</button><button>Стенд</button></div>
 <div id="browse" hidden><button aria-label="Предыдущая вещь">←</button><button id="piece" aria-live="polite"><small></small><b></b></button><button id="turnPiece"></button><button aria-label="Следующая вещь">→</button></div><div id="help">WASD · ХОДЬБА<br>ТЯНИ МЫШЬЮ · ОБЗОР</div><div id="pad"><i></i></div>
 <div id="msg">STORAGE 08 / ЗАГРУЗКА 3D</div>
@@ -48,5 +48,5 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 <section id="tracks"></section></dialog>
 <script src="../site/js/dispatch.js"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=12"></script>
 <script src="walk/fm.js?v=11"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><a href="./">Открыть обычную витрину ↗</a>'}window.addEventListener('unhandledrejection',fail)</script>
-<script type="module">import('./walk/world.js?v=12').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
+<script type="module">import('./walk/world.js?v=13').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
 
