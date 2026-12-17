@@ -2,6 +2,8 @@ name: Publish MRAK8
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '27 4 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -171,6 +173,31 @@ jobs:
           JS
           node --check public/site/js/volume.js
           echo "import('./volume.js?v=3');" >> public/site/js/app.js
+      - uses: actions/cache@v4
+        with:
+          path: .tv-cache/clips
+          key: mrak-tv-v1-${{ github.run_id }}
+          restore-keys: mrak-tv-v1-
+      - name: Refresh TV previews from public embeds
+        if: github.event_name != 'push'
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          mkdir -p .tv-cache
+          if [ ! -f .tv-cache/clips/feed.json ]; then cp -r public/storage08/studio/clips .tv-cache/; fi
+          python -m pip install imageio-ffmpeg
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())') python sync_tv.py .tv-cache
+      - name: Use only complete TV playlists
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          cache = pathlib.Path('.tv-cache/clips')
+          dest = pathlib.Path('public/storage08/studio/clips')
+          if (cache/'feed.json').is_file() and dest.is_dir():
+              feed = json.loads((cache/'feed.json').read_text())
+              if all(feed.get(k) and all((cache/pathlib.Path(r['src']).name).is_file() for r in feed[k]) for k in ('Instagram','TikTok')):
+                  shutil.copytree(cache,dest,dirs_exist_ok=True)
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
