@@ -1,3 +1,4 @@
+import {installTV} from './tv.js'
 import {board} from '../walk/board.js'
 import {installDJ} from './dj.js?v=2'
 const deck=document.getElementById('deck')
@@ -56,7 +57,6 @@ function sign(label,w,h,x,y,z,rot=0){
  });const o=plane(t,w,h,x,y,z);o.material.opacity=label==='08'?.86:.68;o.rotation.y=rot
 }
 sign('08',2.45,1.65,-3.64,2.73,-3.29)
-sign('MRAK8',.52,.14,-3.22,.55,-.58)
 sign('08',.37,.18,2.98,.14,-.57)
 
 lamp(-3.85,2.67,-2.16,2.6)
@@ -80,29 +80,7 @@ const shadow=paint(256,256,c=>{
 for(const [x,z,w,d] of [[3,-1,2.1,1.9],[-3.23,-1,3,2],[3.25,-1.45,3.5,2],[-1.94,-1.12,.8,1.9],[1.94,-1.12,.8,1.9],[0,-1.1,5,1.3]]){
  const o=plane(shadow,w,d,x,.006,z);o.rotation.x=-Math.PI/2;o.material.depthWrite=false
 }
-function tape(name){
- const v=document.createElement('video')
- v.playsInline=true;v.muted=true;v.loop=true;v.src=name+'.mp4';v.play().catch(()=>{})
- return v
-}
-const video=tape('film')
-const film=new T.VideoTexture(video);film.colorSpace=T.SRGBColorSpace
-function watch(n){
- const b=deck.channelB,resume=!b.paused
- b.pause();movie(n)
- if(resume)panel.addEventListener('close',()=>b.play().catch(()=>{}),{once:true})
-}
-const crt=plane(film,.718,.532,-3.29,1.75,-.55,()=>watch(0))
-crt.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))*(.84+.16*sin(vMapUv.y*430.)));')}
-function crop(){
- const ratio=video.videoWidth/video.videoHeight/(.718/.532)
- if(!ratio)return
- film.repeat.set(Math.min(1,1/ratio),Math.min(1,ratio));film.offset.set((1-film.repeat.x)/2,(1-film.repeat.y)/2)
-}
-video.addEventListener('loadedmetadata',crop);crop()
-const second=new T.VideoTexture(tape('meet'));second.colorSpace=T.SRGBColorSpace
-const lower=plane(second,.718,.532,-3.29,1.01,-.55,()=>watch(1))
-lower.material.onBeforeCompile=crt.material.onBeforeCompile
+const updateTV=installTV(T,paint,plane,camera)
 const animateDJ=await installDJ(scene,hits,paint,lamp,deck,sound,()=>go(4))
 const photos=await Promise.all(photosList.map(x=>loader.loadAsync(x)))
 photos.forEach((tex,i)=>{
@@ -184,7 +162,7 @@ dustGeo.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const dust=new T.Points(dustGeo,new T.PointsMaterial({size:.006,color:0xfff9ec,transparent:true,opacity:.22,depthWrite:false}))
 scene.add(dust)
 const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
-const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.43,1.04,0,-.04],[0,1.52,1.33,0,-.05],[3.23,1.55,1.22,0,0],[0,1.73,4,Math.PI,-.018],[1.68,1.64,2.01,-Math.PI/2,0]]
+const spots=[[0,1.63,4.5,0,-.045],[-3.23,1.19,2.11,0,-.035],[0,1.52,1.33,0,-.05],[3.23,1.55,1.22,0,0],[0,1.73,4,Math.PI,-.018],[1.68,1.64,2.01,-Math.PI/2,0]]
 const buttons=[...document.querySelectorAll('#dock button')]
 let yaw=0,pitch=0,trip,drag,stick=[0,0],hover
 const keys=new Set(),clock=new T.Clock(),ray=new T.Raycaster()
@@ -209,7 +187,7 @@ function go(i,wide=false){
  document.body.classList.toggle('mixing',i===4&&!wide)
  Array.from(angles.children).forEach((b,j)=>b.classList.toggle('on',j===Number(!wide)))
  rail.mode(i===2)
- const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.75,1.95,1.85,4,2.01][i];if(i===5)s[0]=4.54-Math.max(2.96,1.22/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));if(i===4){
+ const s=[...spots[i]];if(camera.aspect<.8)s[2]=[5.6,1.64,1.95,1.85,4,2.01][i];if(i===5)s[0]=4.54-Math.max(2.96,1.22/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));if(i===4){
   const dist=Math.min(2.45,Math.max(1.48,(camera.aspect<.8?.52:1.55)/(camera.aspect*Math.tan(camera.fov*Math.PI/360))))
   s[4]=camera.aspect<.8?-1.27:-.94
   s[1]=1.06-dist*Math.sin(s[4]);s[2]=6.5-dist*Math.cos(s[4])
@@ -251,6 +229,8 @@ el.onpointermove=e=>{
  const o=pick(e);highlight(o);el.style.cursor=o?'pointer':'grab'
  if(hover?.userData.photo)hover.material.color.setScalar(.68)
  if(o?.userData.photo)o.material.color.setScalar(.93)
+ if(hover?.userData.sticker)hover.material.color.setScalar(.78)
+ if(o?.userData.sticker)o.material.color.setScalar(1.25)
  hover=o
  }
 }
@@ -310,11 +290,9 @@ function tick(){
  if(moving){dust.position.y=.095*Math.sin(clock.elapsedTime*.28);dust.position.x=.12*Math.sin(clock.elapsedTime*.19)}
  camera.rotation.set(pitch,yaw,0,'YXZ')
  if(rail.tick(dt,trip))renderer.shadowMap.needsUpdate=true
+ updateTV()
  animateDJ(dt,moving)
  renderer.render(scene,camera)
 }
-renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;tick();document.querySelector('#msg').hidden=true;renderer.setAnimationLoop(tick);if(location.hash==="#dj")go(4,true)
-
-
-
+renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;tick();document.querySelector('#msg').hidden=true;renderer.setAnimationLoop(tick);if(location.hash==="#dj")go(4,true);if(location.hash==='#tv')go(1)
 

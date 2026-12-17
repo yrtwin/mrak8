@@ -1,0 +1,30 @@
+{
+  "Instagram": [
+    {
+      "src": "studio/clips/Instagram-DhDYBwQMqO2.mp4",
+      "post": "https://www.instagram.com/reel/DhDYBwQMqO2/"
+    },
+    {
+      "src": "studio/clips/Instagram-Dg-F1w-sLhO.mp4",
+      "post": "https://www.instagram.com/reel/Dg-F1w-sLhO/"
+    },
+    {
+      "src": "studio/clips/Instagram-DgxpmPpMLPO.mp4",
+      "post": "https://www.instagram.com/reel/DgxpmPpMLPO/"
+    }
+  ],
+  "TikTok": [
+    {
+      "src": "studio/clips/TikTok-7720278025396309254.mp4",
+      "post": "https://www.tiktok.com/@mrak8_merch/video/7720278025396309254"
+    },
+    {
+      "src": "studio/clips/TikTok-7720196549854104852.mp4",
+      "post": "https://www.tiktok.com/@mrak8_merch/video/7720196549854104852"
+    },
+    {
+      "src": "studio/clips/TikTok-7720157952362941717.mp4",
+      "post": "https://www.tiktok.com/@mrak8_merch/video/7720157952362941717"
+    }
+  ]
+}
