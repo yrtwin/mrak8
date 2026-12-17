@@ -1,0 +1,66 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><base href="../"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STORAGE 08 / DJ Studio — MRAK8</title>
+<link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="scene.css?v=6">
+<style>
+body{overflow:hidden;background:#090909;color:#f5f3ed}
+#world{width:100%;height:100dvh;display:block;touch-action:none}
+#bar,#dock,#msg,#help,#pad,#brand{position:fixed;z-index:3}
+#bar{inset:0 0 auto;display:flex;align-items:center;gap:21px;padding:20px 3%;background:linear-gradient(#000c,transparent)}
+#bar img{width:70px}#bar a{margin-right:auto}#bar button,#dock button,#help,#msg,#pad{font:12px monospace;letter-spacing:.06em}
+#dock{left:50%;bottom:28px;display:flex;transform:translateX(-50%);background:#101010de;border:1px solid #ffffff50;padding:4px;white-space:nowrap}
+#dock button{padding:13px 17px}#dock button:hover,#dock .on{background:#eeeae2;color:#111}
+#msg{left:50%;top:48%;transform:translate(-50%,-50%);background:#101010de;padding:15px;text-align:center}
+#msg a{color:white}#brand{bottom:28px;left:3%;font:bold clamp(22px,3vw,54px) 'Arial Narrow',sans-serif;letter-spacing:-.07em}
+#help{bottom:34px;right:3%;line-height:1.55;text-align:right;color:#ddd;text-shadow:0 2px 6px black}
+#pad{display:none;left:24px;bottom:100px;border:1px solid #fffa;border-radius:50%;width:92px;height:92px;touch-action:none;background:#0006}
+#pad i{position:absolute;inset:30px;border-radius:50%;background:#fffc}
+#world:focus{outline:none}#bar button{padding:9px 0}
+@media(max-width:980px){#brand{top:72px;bottom:auto}#help{bottom:90px;font-size:10px}#dock button{padding:12px 9px;font-size:11px}#bar{gap:12px}#bar img{width:48px}}
+@media(pointer:coarse){#pad{display:block}#help{display:none}}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,#0007 100%)}
+#browse{position:fixed;z-index:4;bottom:clamp(72px,12vh,110px);left:50%;transform:translateX(-50%);background:#101010ef;border:1px solid #ffffff50;width:min(482px,96vw);padding:5px;align-items:stretch}
+#browse:not([hidden]){display:flex}
+#browse button{color:#f5f2eb;padding:8px;min-width:42px;font:22px monospace}
+#browse button:hover:enabled{background:#ffffff17}
+#browse button:disabled{opacity:.23;cursor:default}
+#browse #piece{flex:1;text-align:left;padding-left:13px;border-inline:1px solid #ffffff32}
+#piece small{display:block;color:#c5c2bb;font:11px monospace;white-space:pre;margin-bottom:4px}
+#piece b{display:block;font:bold clamp(11px,2.8vw,15px) Arial,sans-serif;letter-spacing:-.03em}
+#browse #turnPiece{font:12px monospace;border-right:1px solid #ffffff32}
+.browsing #pad,.browsing #help{display:none}
+.browsing #world{cursor:ew-resize}
+@media(max-height:650px){#browse{bottom:59px}#dock{bottom:5px}#browse button{padding:5px}.browsing #brand{display:none}}
+@media(max-width:480px){#browse #piece{padding-left:6px}#browse #turnPiece{font-size:10px;padding:4px}#browse{bottom:87px}}
+@media(max-width:450px){#dock button{padding:12px 6px;font-size:10px}}
+@media(max-width:380px){#dock button{padding-inline:4px;letter-spacing:0}}#angles{position:fixed;z-index:5;top:11%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#131314ed;padding:4px;border:1px solid #ffffff50}
+#angles button{font:12px monospace;padding:10px 16px}
+#angles .on{background:#eeeae2;color:#111}
+body.mixing #help,body.mixing #pad{display:none}
+@media(max-width:700px){body.mixing #brand{display:none}}
+#blend{display:none}
+.mixing #blend{display:flex;align-items:center;gap:8px;position:fixed;z-index:6;top:calc(11% + 50px);left:50%;transform:translateX(-50%);background:#121213f5;color:#eeeae2;border:1px solid #ffffff50;padding:6px 10px;font:12px monospace;white-space:nowrap}
+#blend input{touch-action:none;width:min(22vw,160px);accent-color:#ed3921}
+#blend select,#blend button{font:inherit;background:#28282a;color:inherit;padding:7px;border:0}
+#blend button[aria-pressed=true]{background:#be301e}
+@media(max-height:560px){body.mixing #angles{left:10px;transform:none;top:22%}.mixing #blend{top:22%;right:10px;left:auto;transform:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./walk/three.module.min.js"}}</script><link rel="stylesheet" href="walk/fm.css"></head>
+<body><canvas id="world"></canvas>
+<div id="bar"><a id="roomHome" href="studio/" title="Ко входу в 3D-комнату"><img src="logo.webp" alt="MRAK8"></a><button onclick="shop()">Каталог</button><button data-law>Юр. отдел</button><button id="audio" onclick="sound()">FM 08</button><button id="bag" onclick="cart()">Корзина [0]</button></div>
+<div id="blend">A<input type="range" id="xf" aria-label="Кроссфейдер A — B" min="0" max="100" value="0">B<select id="cue" aria-label="Трек B"></select><button id="playB">▶ B</button></div>
+<div id="angles"  hidden><button>Стойка</button><button>Микшер</button></div><div id="brand">STORAGE <em>08</em></div><div id="dock"><button class="on">Вход</button><button>Телевизоры</button><button>Рейл</button><button>Архив</button><button>DJ</button><button>Стенд</button></div>
+<div id="browse" hidden><button aria-label="Предыдущая вещь">←</button><button id="piece" aria-live="polite"><small></small><b></b></button><button id="turnPiece"></button><button aria-label="Следующая вещь">→</button></div><div id="help">WASD · ХОДЬБА<br>ТЯНИ МЫШЬЮ · ОБЗОР</div><div id="pad"><i></i></div>
+<div id="msg">STORAGE 08 / ЗАГРУЗКА 3D</div>
+<dialog id="panel"><button class="close" onclick="home()" aria-label="Закрыть">×</button><article id="content"></article></dialog>
+<dialog id="deck" aria-label="FM 08">
+<div class="mix"><strong>FM <span>08</span></strong><span id="status"></span><button aria-label="Закрыть пульт" id="exitFM">×</button></div>
+<div id="monitor"><video muted playsinline></video><canvas width="640" height="360"></canvas></div>
+<div class="mix"><output id="elapsed"></output><input aria-label="Перемотка" type="range" min="0" max="1000" value="0" id="seek"><output id="lengthFM"></output></div>
+<div class="mix"><button aria-label="Предыдущий трек" id="previousFM">◀◀</button><button id="playFM"></button><button aria-label="Следующий трек" id="nextFM">▶▶</button><button aria-label="Повтор трека" id="repeatFM" aria-pressed="false">↻</button>
+<label for="level">VOL</label><input id="level" aria-label="Громкость" type="range" value="55"><output id="percent"></output></div>
+<section id="tracks"></section></dialog>
+<script src="../site/js/dispatch.js"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=14"></script>
+<script src="studio/fm.js?v=2"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><a href="./">Открыть обычную витрину ↗</a>'}window.addEventListener('unhandledrejection',fail)</script>
+<script type="module">import('./studio/world.js?v=3').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
+
+
+
