@@ -58,13 +58,7 @@ for x in (-1.94,1.94):
  box('iron',x,1.12,.085,.09,.92,.07,.012)
  for y in (.76,1.48):rod('rubber',(x-.04,y,.059),(x+.04,y,.059),.059)
 for z in (.17,2.23):rod('chrome',(-1.99,1.12,z),(1.99,1.12,z),.032)
-for x in (-1.62,-1.03,0,1.03,1.62):
- for i in range(12):
-  def hook(k):return (x+.055*math.cos(k*.39),1.12,2.25+.055*math.sin(k*.39))
-  rod('chrome',hook(i),hook(i+1),.008)
- rod('chrome',(x,1.12,2.2),(x,1.12,2.02),.009)
- if x:
-  box('iron',x,1.12,2,.055,.05,.09,.01)
+# The animated hardware is built separately by hangers.py.
 # flight cases
 for x,y,z,w in [(-3.23,1,.32,1.32),(-4.22,1.55,.32,.58),(3.97,1.92,.32,.93),(3.97,1.92,.96,.85),(-3.6,-4,.32,1.5)]:
  box('case',x,y,z,w,.8,.63,.02)
@@ -92,7 +86,8 @@ for name,obs in groups.items():
  b.context.view_layer.objects.active=obs[0];b.ops.object.join();o=b.context.object;o.name=name
  b.ops.object.transform_apply(location=True,rotation=True,scale=True)
 b.context.preferences.filepaths.save_version=0
-b.ops.export_scene.gltf(filepath=str(out.parent/'dist/walk/room.glb'),export_format='GLB')
+if __name__=='__main__':
+ b.ops.export_scene.gltf(filepath=str(out.parent/'dist/walk/room.glb'),export_format='GLB')
 
 exec((out/'finish.py').read_text())
-b.ops.wm.save_as_mainfile(filepath=str(out/'Storage08.blend'))
+if __name__=='__main__':b.ops.wm.save_as_mainfile(filepath=str(out/'Storage08.blend'))

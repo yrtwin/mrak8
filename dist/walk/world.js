@@ -2,7 +2,7 @@ import {addHatPart} from '../walk/beanie.js?v=1'
 import {board} from './board.js'
 import {installDJ} from './dj.js'
 const deck=document.getElementById('deck')
-import {makeRail} from './rail.js'
+import {makeRail} from './rail.js?v=7'
 import {finish} from './patina.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
@@ -21,7 +21,7 @@ function resize(){
  camera.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize)
-const room=(await new GLTFLoader().loadAsync('walk/room.glb?v=8')).scene
+const [{scene:room},hardware]=await Promise.all(['walk/room.glb?v=9','walk/hangers.glb'].map(url=>new GLTFLoader().loadAsync(url)))
 scene.add(room)
 function paint(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h
@@ -106,7 +106,7 @@ photos.forEach((tex,i)=>{
  const o=plane(map,.645,.79,2.88+i%2*.73,1.91-Math.floor(i/2)*.88,-1.34,()=>gallery(i))
  o.rotation.z=[.07,-.04,-.055,.065][i];o.material.color.setScalar(.68);o.userData.photo=true
 })
-const rail=makeRail(scene,camera,go)
+const rail=makeRail(scene,camera,go,hardware.scene,hits)
 await Promise.all([3,4,0,1,2].map(async(i,j)=>{
  const x=[-1.62,-1.03,0,1.03,1.62][j],w=i?.52:1.39
  if(i===1||i===2){
@@ -123,7 +123,7 @@ await Promise.all([3,4,0,1,2].map(async(i,j)=>{
    addHatPart(i,o)
    o.position.set(x,2.01,-1.12)
    o.castShadow=true
-   scene.add(o);hits.push(o);rail.attach(o,j,0)
+   scene.add(o);hits.push(o);rail.attach(o,j)
   })
   return
  }
@@ -156,7 +156,7 @@ await Promise.all([3,4,0,1,2].map(async(i,j)=>{
    p.setX(k,(u*radius+(side?-1:1)*(edges[0][r][0]-.5))*w);p.setZ(k,z)
    uv.setXY(k,center+u*Math.max(.001,half-.003),1-v)
   }
-  o.geometry.computeVertexNormals();rail.attach(o,j,side)
+  o.geometry.computeVertexNormals();rail.attach(o,j)
  }
 }))
 
@@ -292,3 +292,5 @@ function tick(){
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;tick();document.querySelector('#msg').hidden=true;renderer.setAnimationLoop(tick)
 
 
+
+if(location.hash==='#rail')go(2)
