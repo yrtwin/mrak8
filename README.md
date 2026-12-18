@@ -1,4 +1,8 @@
 # mrak8
+[**Открыть STORAGE 08 на GitHub Pages →**](https://yrtwin.github.io/mrak8/)
+
+Постоянная ссылка ведёт в DJ Studio. При публикации из main старые адреса комнаты также перенаправляются в Studio. Исходники 3D-комнаты и Blender находятся в [ветке codex/storage08](https://github.com/yrtwin/mrak8/tree/codex/storage08).
+
 MRAK8 — интерактивная витрина бренда одежды.
 
 ## Обработка запросов

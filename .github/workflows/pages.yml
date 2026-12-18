@@ -172,6 +172,8 @@ jobs:
           node --check public/site/js/volume.js
           echo "import('./volume.js?v=3');" >> public/site/js/app.js
       # New clips must be reviewed before inclusion in site.zip.
+      - name: Route legacy bookmarks to Studio and version the scene
+        run: python publish_studio.py public "$GITHUB_SHA"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
