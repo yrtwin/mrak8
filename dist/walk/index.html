@@ -61,7 +61,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 }
 @media(max-width:420px){#bar{gap:5px;justify-content:space-between}#bar button{font-size:10px;letter-spacing:0}#bar a{margin-right:0}#bar img{width:38px}}
 </style>
-<script type="importmap">{"imports":{"three":"./walk/three.module.min.js"}}</script><link rel="stylesheet" href="walk/fm.css"></head>
+<script type="importmap">{"imports":{"three":"./walk/three.module.min.js"}}</script><link rel="stylesheet" href="walk/fm.css"><meta name="referrer" content="no-referrer"><script src="/mrak8/site/js/showroom.js?v=1"></script></head>
 <body><canvas id="world"></canvas>
 <div id="bar"><a id="roomHome" href="walk/" title="Ко входу в 3D-комнату"><img src="logo.webp" alt="MRAK8"></a><button onclick="shop()">Каталог</button><button data-law>Юр. отдел</button><button id="audio" onclick="sound()">FM 08</button><button id="bag" onclick="cart()">Корзина [0]</button></div>
 <div id="brand">STORAGE <em>08</em></div><div id="dock"><button class="on">Вход</button><button>Телевизоры</button><button>Рейл</button><button>Архив</button><button>DJ</button><button>Стенд</button></div>
@@ -75,7 +75,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 <div class="mix"><button aria-label="Предыдущий трек" id="previousFM">◀◀</button><button id="playFM"></button><button aria-label="Следующий трек" id="nextFM">▶▶</button><button aria-label="Повтор трека" id="repeatFM" aria-pressed="false">↻</button>
 <label for="level">VOL</label><input id="level" aria-label="Громкость" type="range" value="55"><output id="percent"></output></div>
 <section id="tracks"></section></dialog>
-<script src="../site/js/dispatch.js?v=walk18"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=walk18"></script>
-<script src="walk/fm.js?v=11"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><button onclick="shop()">Открыть каталог шапок →</button>'}</script>
-<script type="module">import('./walk/world.js?v=16').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
+<script src="../site/js/dispatch.js?v=walk19"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=walk19"></script>
+<script src="walk/fm.js?v=11"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><a href="/mrak8/shop/">Открыть каталог без 3D →</a>'}</script>
+<script type="module">import('./walk/world.js?v=16').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js?v=19"></script></body></html>
 

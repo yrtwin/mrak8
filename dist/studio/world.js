@@ -1,5 +1,5 @@
 import {addHatPart} from '../walk/beanie.js?v=1'
-import {installTV} from './tv.js'
+import {installTV} from './tv.js?v=19'
 import {board} from '../walk/board.js'
 import {installDJ} from './dj.js?v=2'
 const deck=document.getElementById('deck')

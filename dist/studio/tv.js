@@ -1,7 +1,7 @@
 import {profiles} from './social.js'
 
 export function installTV(T,paint,plane,camera){
- const labels=Object.entries(profiles)
+ const labels=Object.entries(profiles).map(([name,url])=>name==='Instagram'?['Архив','/mrak8/journal/']:[name,url])
  labels.forEach(([name,url],j)=>{
   const sticker=paint(768,220,c=>{
    c.fillStyle='#ded9ca'
@@ -42,7 +42,7 @@ export function installTV(T,paint,plane,camera){
   v.onerror=()=>{queue.splice(index,1);load()}
   const screen=plane(tex,.718,.532,-3.29,i?1.01:1.75,-.55,()=>{
    const post=current?.post||queue[index]?.post
-   if(post)window.open(post,'_blank','noopener,noreferrer')
+   if(post)window.open(name==='Instagram'?'/mrak8/journal/':post,'_blank','noopener,noreferrer')
   })
   screen.material.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))*(.84+.16*sin(vMapUv.y*430.)));')

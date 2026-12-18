@@ -4,23 +4,19 @@ function home(){panel.close();content.replaceChildren()}
 panel.onclose=()=>{if(!panel.open)content.replaceChildren()}
 panel.onclick=e=>{if(e.target===panel&&e.clientX<panel.getBoundingClientRect().left)home()}
 function show(html){content.innerHTML=html;if(!panel.open)panel.showModal();panel.scrollTop=0}
-const bagKey='mrak8.walk.v1'
-const publicRoom=!document.querySelector('meta[name=mrak8-gateway]')
+const publicRoom=!!window.M8Store
 function restoreBag(){
  if(!publicRoom)return
- try{
-  const saved=JSON.parse(localStorage.getItem(bagKey)||'[]')
-  if(Array.isArray(saved))order=[...new Set(saved)].map(code=>articleCodes.indexOf(code)).filter(i=>i>0).map(i=>[i,'OS'])
- }catch{}
+ order=M8Store.load().map(p=>articleCodes.indexOf(p.code)).filter(i=>i>0).map(i=>[i,'OS'])
  bag.textContent='Корзина ['+order.length+']'
+ if(panel.open&&content.querySelector('[data-shared-cart],#dispatch'))cart()
 }
 function saveBag(){
  bag.textContent='Корзина ['+order.length+']'
- if(publicRoom)try{
-  if(order.length)localStorage.setItem(bagKey,JSON.stringify(order.map(([i])=>articleCodes[i])))
-  else localStorage.removeItem(bagKey)
- }catch{}
+ if(publicRoom)M8Store.save(order.map(([i])=>articleCodes[i]))
 }
+window.addEventListener('storage',e=>{if(!e.key||e.key===window.M8Store?.key)restoreBag()})
+window.addEventListener('pageshow',e=>{if(e.persisted)restoreBag()})
 function hatName(i){return i===1||i===2?'Шапка · '+names[i]:names[i]}
 function shop(){
  show(`<h2>Шапки <em>04</em></h2><div class="grid">${[1,2,3,4,0].map(i=>`
@@ -34,10 +30,9 @@ function product(i){
   <div><button onclick="shop()">← Каталог</button>
    <p class="meta">MRAK8 / ${articleCodes[i]||'SIG.001'}</p>
    <h2>${hatName(i)}</h2><p class="cost">${price(i)}</p>
-   ${i?`<p class="info">Вязаная шапка · Единый размер OS<br>СДЭК за счёт покупателя. Наличие по запросу.</p>`:'<p>Экрю · 100% хлопок · 500 г/м²</p>'}
+   ${i?`<p class="info">Вязаная шапка · Единый размер OS<br>Витрина · Наличие уточняется. Заказы пока закрыты.</p>`:'<p>Экрю · 100% хлопок · 500 г/м²</p>'}
    <details class="info"><summary style="cursor:pointer">О товаре и доставке</summary>
-    <p>Сделано в России на сторонней фабрике. Сведения об изготовителе и подтверждении соответствия пока не опубликованы.</p>
-    ${i?`<p>Изображение — визуализация модели. Измерьте обхват головы над бровями и ушами. <a target="_blank" rel="noopener" href="https://t.me/Mrak8_order?text=${encodeURIComponent('Здравствуйте! Подскажите состав и посадку '+articleCodes[i])}">Уточнить состав и посадку ↗</a></p>`:''}
+    ${window.M8Store?.info(articleCodes[i]||"SIG.001")||""}
     <div class="law-links"><button data-law="3">Доставка</button><button data-law="4">Возврат и обмен</button></div>
    </details>
    ${i?`<div class="buy"><button class="cta" onclick="add(${i})">${inBag?'Открыть корзину':'В корзину'} →</button></div>`:'<p>Архив MRAK8 · SIG.001</p>'}
@@ -53,10 +48,10 @@ function add(i){
 }
 function cart(){
  saveBag()
- show(`<h2>Корзина <em>${order.length}</em></h2>
+ show(`<h2 data-shared-cart>Корзина <em>${order.length}</em></h2>
   ${order.map(([i,z],k)=>`<div class="line"><div>${hatName(i)}<br><small class="meta">${articleCodes[i]} · ${z} · ${price(i)}</small></div><button onclick="order.splice(${k},1);cart()">Убрать</button></div>`).join('')}
-  ${order.length?`<p class="cost">${(order.length*1990).toLocaleString('ru-RU')} ₽</p><p class="meta">Без доставки · СДЭК за счёт покупателя</p>
-  <button class="cta" onclick="dispatchOrder()">${publicRoom?'Связаться с продавцом':'Тестовая оплата'} →</button>`:'<p>Здесь пока пусто</p>'}
+  ${order.length?`<p class="cost">${(order.length*1990).toLocaleString('ru-RU')} ₽</p><p class="meta">Без доставки · Без резерва и оплаты</p>
+  <button class="cta" onclick="dispatchOrder()">${publicRoom?'Запросить сведения':'Тестовая оплата'} →</button>`:'<p>Здесь пока пусто</p>'}
   <button onclick="shop()">В каталог</button>
   <div class="law-links"><button data-law="0">Оферта</button><button data-law="1">Конфиденциальность</button><button data-law>Юр. отдел</button></div>`)
 }
