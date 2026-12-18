@@ -31,7 +31,36 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 @media(max-height:650px){#browse{bottom:59px}#dock{bottom:5px}#browse button{padding:5px}.browsing #brand{display:none}}
 @media(max-width:480px){#browse #piece{padding-left:6px}#browse #turnPiece{font-size:10px;padding:4px}#browse{bottom:87px}}
 @media(max-width:450px){#dock button{padding:12px 6px;font-size:10px}}
-@media(max-width:380px){#dock button{padding-inline:4px;letter-spacing:0}}</style>
+@media(max-width:380px){#dock button{padding-inline:4px;letter-spacing:0}}
+#panel .cta{color:#12110f;background:#f5f2eb;font-weight:bold}
+#panel .cta:hover{background:#ff543c;color:#111}
+#panel .detail h2{font-size:clamp(26px,4vw,47px);overflow-wrap:anywhere;line-height:1;margin:10px 0}
+#panel .detail .viewer{width:100%}
+#panel .meta{font:12px/1.5 monospace;color:#c6c1b6;letter-spacing:.03em}
+#panel .cost{font:bold 23px/1.2 Arial,sans-serif;margin:12px 0}
+#panel .buy{display:flex;align-items:center;gap:12px}
+#panel .buy .cta{flex:1}
+#panel .info{font:15px/1.45 Arial,sans-serif}
+#panel .info a{color:inherit}
+#panel .grid button{min-width:0;line-height:1.4}
+#panel .grid img{height:clamp(110px,21vh,210px)}
+#panel .line{gap:10px;font:14px/1.4 Arial,sans-serif}
+#panel .line button{padding:10px}
+#panel .close{position:sticky;float:right;top:0;right:0}
+#panel #content{clear:both;padding-top:6px}
+@media(max-width:760px){
+ #panel .detail .viewer{margin-bottom:14px}
+ #panel .viewer b{height:26dvh}
+ #panel .viewer b img,#panel .viewer canvas{max-height:calc(26dvh - 24px)}
+ #panel .grid{gap:12px}
+ #panel .grid button{font-size:11px}
+ #panel .grid button:last-child{grid-column:span 2}
+ #panel .grid button:last-child img{display:none}
+ #panel .buy{position:sticky;bottom:0;background:#151412}
+ #panel:has(#dispatch){padding:8px}
+}
+@media(max-width:420px){#bar{gap:5px;justify-content:space-between}#bar button{font-size:10px;letter-spacing:0}#bar a{margin-right:0}#bar img{width:38px}}
+</style>
 <script type="importmap">{"imports":{"three":"./walk/three.module.min.js"}}</script><link rel="stylesheet" href="walk/fm.css"></head>
 <body><canvas id="world"></canvas>
 <div id="bar"><a id="roomHome" href="walk/" title="Ко входу в 3D-комнату"><img src="logo.webp" alt="MRAK8"></a><button onclick="shop()">Каталог</button><button data-law>Юр. отдел</button><button id="audio" onclick="sound()">FM 08</button><button id="bag" onclick="cart()">Корзина [0]</button></div>
@@ -46,7 +75,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 <div class="mix"><button aria-label="Предыдущий трек" id="previousFM">◀◀</button><button id="playFM"></button><button aria-label="Следующий трек" id="nextFM">▶▶</button><button aria-label="Повтор трека" id="repeatFM" aria-pressed="false">↻</button>
 <label for="level">VOL</label><input id="level" aria-label="Громкость" type="range" value="55"><output id="percent"></output></div>
 <section id="tracks"></section></dialog>
-<script src="../site/js/dispatch.js"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=15"></script>
-<script src="walk/fm.js?v=11"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><a href="./">Открыть обычную витрину ↗</a>'}window.addEventListener('unhandledrejection',fail)</script>
+<script src="../site/js/dispatch.js?v=walk18"></script><script src="turn.js?v=5"></script><script src="walk/ui.js?v=walk18"></script>
+<script src="walk/fm.js?v=11"></script><script>function fail(){msg.hidden=false;msg.innerHTML='Для 3D нужен WebGL 2<br><br><button onclick="shop()">Открыть каталог шапок →</button>'}</script>
 <script type="module">import('./walk/world.js?v=15').catch(e=>{console.error(e);fail()})</script><script type="module" src="../site/js/pages/archive.js"></script></body></html>
 
